@@ -7,15 +7,22 @@ https://github.com/Smopraq/ShieldsUp (with the same words).
 
 
 STEP 1 - Find your WoW folder
-   1. Find the icon you normally click to start WoW (usually on your desktop).
-   2. Right-click it.
-   3. Click "Open file location".
+   This is the folder where your game is installed. Pick one way:
+
+   A. You start WoW with an icon on your desktop:
+      Right-click that icon and click "Open file location".
       (Windows 11: you may first need to click "Show more options".)
+
+   B. You start WoW with the Twinstar Launcher (no WoW icon):
+      Open the Twinstar Launcher and open its settings.
+      Your WoW folder is listed there. Open that folder in File Explorer.
+
+   C. Still not sure? Open File Explorer, click "This PC" on the left,
+      type WoW.exe in the search box at the top right and wait.
+      Right-click the result and click "Open file location".
+
    You are in the right folder if you see a file called "WoW" (or "WoW.exe")
    and a folder called "Interface". Leave this folder open.
-
-   Can't find it? Click the Windows Start button, type WoW.exe,
-   right-click the result and click "Open file location".
 
 STEP 2 - Download ShieldsUp
    Go to https://github.com/Smopraq/ShieldsUp/releases
@@ -35,6 +42,11 @@ STEP 4 - Start the game the new way
    3. From now on, double-click that new desktop icon to play.
    The first time, VanillaFixes shows a message that it loads
    nampower.dll. Click OK.
+
+   Twinstar Launcher users: keep using the launcher for updates, but to
+   play, start the game with the VanillaFixes desktop icon instead of
+   "Play" in the launcher. ShieldsUp only works when the game was
+   started through VanillaFixes.
 
    Windows or your antivirus warns about VanillaFixes? This is a known
    false alarm (see https://github.com/hannesmann/vanillafixes/releases).

@@ -31,14 +31,28 @@ It takes about 3 minutes. Everything you need is in one download.
 
 _The pictures below are drawings of the Windows screens; yours may look slightly different._
 
-This is the folder where your game is installed.
+This is the folder where your game is installed. Pick the way that fits you:
 
-1. Find the icon you normally click to start WoW. It is usually on your desktop.
-2. **Right-click** that icon.
-3. Click **Open file location**.
+**A. You start WoW with an icon on your desktop**
+
+1. **Right-click** the icon you normally click to start WoW.
+2. Click **Open file location**.
    (On Windows 11 you may first need to click **Show more options**.)
 
 ![Right-click the WoW icon, click Open file location](docs/install/1-open-file-location.png)
+
+**B. You start WoW with the Twinstar Launcher (no WoW icon)**
+
+1. Open the **Twinstar Launcher**.
+2. Open the launcher's **settings**. Your WoW folder is listed there (it is the folder the launcher installed the game in).
+3. Write down or copy that folder, then open it in File Explorer.
+
+**C. Still not sure? Let Windows search for it**
+
+1. Open **File Explorer** (the yellow folder icon on your taskbar).
+2. Click **This PC** on the left.
+3. In the search box at the top right, type `WoW.exe` and wait until the search finishes.
+4. **Right-click** the result `WoW.exe` and click **Open file location**.
 
 A folder opens. **You are in the right folder if you see a file called `WoW` (or `WoW.exe`) and a folder called `Interface`.**
 Leave this folder open.
@@ -79,6 +93,8 @@ From now on, start WoW with **VanillaFixes** instead of your old icon:
 3. From now on, double-click that new icon on your desktop to play.
 
 The first time, VanillaFixes shows a small message that it loads `nampower.dll`. Click **OK**.
+
+> **Twinstar Launcher users:** keep using the launcher for updates, but to play, start the game with your new **VanillaFixes** desktop icon instead of **Play** in the launcher. ShieldsUp only works when the game was started through VanillaFixes.
 
 > **Windows or your antivirus warns about VanillaFixes?** This is a known false alarm, explained on the [VanillaFixes page](https://github.com/hannesmann/vanillafixes/releases). On the blue Windows warning, click **More info**, then **Run anyway**.
 
