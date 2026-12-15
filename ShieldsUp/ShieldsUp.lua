@@ -1315,7 +1315,7 @@ Switch(346, "Show icons",
 		Update()
 	end)
 
--- Done button.
+-- Close button.
 local done = CreateFrame("Button", nil, win)
 done:SetWidth(100)
 done:SetHeight(28)
@@ -1330,7 +1330,7 @@ doneInner:SetPoint("TOPLEFT", done, "TOPLEFT", 1, -1)
 doneInner:SetPoint("BOTTOMRIGHT", done, "BOTTOMRIGHT", -1, 1)
 local doneText = Label(done, 13, 1, 1, 1)
 doneText:SetPoint("CENTER", done, "CENTER", 0, 0)
-doneText:SetText("Done")
+doneText:SetText("Close")
 done:SetScript("OnEnter", function() doneInner:SetTexture(0.2, 0.23, 0.3) end)
 done:SetScript("OnLeave", function() doneInner:SetTexture(0.15, 0.17, 0.23) end)
 done:SetScript("OnClick", function() win:Hide() end)
