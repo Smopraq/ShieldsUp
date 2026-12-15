@@ -10,7 +10,7 @@ Every absorb shield on you, on one small bar. For WoW 1.12.1 on Kronos.
 
 **2. Unzip** the zip into your WoW folder (the one with WoW.exe). Click **Replace** if asked.
 
-**3. Start** WoW by double-clicking **VanillaFixes.exe** in your WoW folder. From now on, always start WoW this way.
+**3. Start** the game with **VanillaFixes.exe** from now on, not WoW.exe or the launcher. Otherwise ShieldsUp will not work.
 
 **4. Click OK** when a box asks to load nampower.dll. It only asks the first time.
 
