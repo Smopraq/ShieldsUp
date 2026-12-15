@@ -12,6 +12,8 @@ Every absorb shield on you, on one small bar. For WoW 1.12.1 on Kronos.
 
 **3. Start** WoW by double-clicking **VanillaFixes.exe** in your WoW folder. From now on, always start WoW this way.
 
+**4. Click OK** when a box asks to load nampower.dll. It only asks the first time.
+
 You'll know it worked when the ShieldsUp button is on your minimap.
 
 ### Problems?
