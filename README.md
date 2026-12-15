@@ -29,6 +29,8 @@ It takes about 3 minutes. Everything you need is in one download.
 
 ### Step 1: Find your WoW folder
 
+_The pictures below are drawings of the Windows screens; yours may look slightly different._
+
 This is the folder where your game is installed.
 
 1. Find the icon you normally click to start WoW. It is usually on your desktop.
@@ -36,8 +38,12 @@ This is the folder where your game is installed.
 3. Click **Open file location**.
    (On Windows 11 you may first need to click **Show more options**.)
 
+![Right-click the WoW icon, click Open file location](docs/install/1-open-file-location.png)
+
 A folder opens. **You are in the right folder if you see a file called `WoW` (or `WoW.exe`) and a folder called `Interface`.**
 Leave this folder open.
+
+![The WoW folder has Interface and WoW.exe](docs/install/2-wow-folder.png)
 
 > **Can't find it?** Click the Windows Start button, type `WoW.exe`, right-click the result and click **Open file location**.
 
@@ -50,9 +56,15 @@ Leave this folder open.
 
 1. Open your **Downloads** folder.
 2. **Right-click** `ShieldsUp-v16.zip` and click **Extract All...**
+
+   ![Right-click the zip, click Extract All](docs/install/3-extract-all.png)
 3. Click **Browse...** and pick your **WoW folder** from step 1. Click **Select Folder**.
 4. Click **Extract**.
+
+   ![Browse to your WoW folder, click Extract](docs/install/4-extract-to-wow.png)
 5. If Windows asks about files that already exist, click **Replace the files in the destination**.
+
+   ![Click Replace the files in the destination](docs/install/5-replace.png)
 
 That's it, all files are now in the right place.
 
@@ -62,6 +74,8 @@ From now on, start WoW with **VanillaFixes** instead of your old icon:
 
 1. In your WoW folder, **right-click** `VanillaFixes` (or `VanillaFixes.exe`).
 2. Click **Send to**, then **Desktop (create shortcut)**.
+
+   ![Right-click VanillaFixes, Send to, Desktop](docs/install/6-desktop-shortcut.png)
 3. From now on, double-click that new icon on your desktop to play.
 
 The first time, VanillaFixes shows a small message that it loads `nampower.dll`. Click **OK**.
