@@ -7,8 +7,7 @@ mage, priest and warlock shields, Spellstones, protection potions and items.
 Each shield gets its own colored part of the bar, with a timer, and the bar counts
 down as hits are absorbed.
 
-ShieldsUp needs **nampower** to read the absorbed amounts, and nampower needs the
-**VanillaFixes** launcher to load it.
+Installing takes about 5 minutes: see [Install](#install) below.
 
 ### Bars for every class
 
@@ -24,34 +23,81 @@ Each class with its own shields, in the first four bar styles:
 
 ![Settings window](docs/settings-window.png)
 
-## Download
-
-Get the latest `ShieldsUp-vXX.zip` from the [Releases page](https://github.com/Smopraq/ShieldsUp/releases).
-The zip holds everything you need except VanillaFixes:
-
-- `ShieldsUp` folder (the addon)
-- `nampower.dll` and `nampower-LICENSE.txt`
-- `NampowerSettings` folder (optional settings window for nampower)
-- `INSTALL.txt` (the same steps as below)
-
 ## Install
 
-Your "WoW folder" is the folder that has `WoW.exe` in it.
+This takes about 5 minutes. You only do it once.
 
-1. Download `ShieldsUp-v16.zip` from the [Releases page](https://github.com/Smopraq/ShieldsUp/releases) and unzip it.
-2. Download VanillaFixes from https://github.com/hannesmann/vanillafixes/releases and unzip it.
-3. Copy these 3 files into your WoW folder:
-   - `VanillaFixes.exe` (from VanillaFixes)
-   - `VfPatcher.dll` (from VanillaFixes)
-   - `nampower.dll` (from ShieldsUp)
-4. In your WoW folder, open `dlls.txt` and add this line. If the file is not there, make a new text file with that name.
+ShieldsUp needs two helpers to work:
+- **nampower**: a small extra file for the game that tells ShieldsUp how much damage your shield soaked up. It comes in the ShieldsUp download.
+- **VanillaFixes**: a small program that starts WoW together with nampower. You download it separately.
+
+### Step 1: Find your WoW folder
+
+Your WoW folder is the folder with `WoW.exe` in it.
+An easy way to find it: right-click the shortcut you use to start WoW and click **Open file location**.
+Keep this folder open, you need it in the next steps.
+
+### Step 2: Download ShieldsUp
+
+1. Go to the [Releases page](https://github.com/Smopraq/ShieldsUp/releases).
+2. Click **ShieldsUp-v16.zip** to download it.
+3. Open your Downloads folder, right-click **ShieldsUp-v16.zip** and click **Extract All**, then **Extract**.
+
+You now have a folder with `ShieldsUp`, `NampowerSettings`, `nampower.dll` and a few text files in it.
+
+### Step 3: Download VanillaFixes
+
+1. Go to the [VanillaFixes releases page](https://github.com/hannesmann/vanillafixes/releases).
+2. Under the newest version, click the file that ends in **.zip** to download it.
+3. Right-click that zip in your Downloads folder and click **Extract All**, then **Extract**.
+
+### Step 4: Copy 3 files into your WoW folder
+
+Copy these 3 files into your WoW folder (the one from step 1):
+
+| File | Where you find it |
+|---|---|
+| `VanillaFixes.exe` | in the VanillaFixes folder from step 3 |
+| `VfPatcher.dll` | in the VanillaFixes folder from step 3 |
+| `nampower.dll` | in the ShieldsUp folder from step 2 |
+
+If Windows asks to replace a file, click **Replace**.
+
+### Step 5: Tell VanillaFixes to load nampower
+
+1. Look in your WoW folder for a file called **dlls** (or **dlls.txt**).
+   - **If it is there:** double-click it to open it in Notepad.
+   - **If it is not there:** open **Notepad** from the Start menu.
+2. Type this on its own line:
    ```
    nampower.dll
    ```
-5. Copy the `ShieldsUp` folder into `WoW folder\Interface\AddOns`.
-6. From now on, start the game with `VanillaFixes.exe` instead of `WoW.exe`.
+3. Click **File**, then **Save**.
+   If you started a new file: save it in your WoW folder, as file name type `dlls.txt`, then click **Save**.
 
-**Optional:** to change nampower's own settings in game, also copy the `NampowerSettings` folder into `WoW folder\Interface\AddOns`.
+### Step 6: Copy ShieldsUp into your AddOns folder
+
+1. In your WoW folder, open the **Interface** folder, then the **AddOns** folder.
+2. Copy the **ShieldsUp** folder (from step 2) into it.
+
+Check: inside AddOns you should now have a folder called `ShieldsUp`, and inside that a file called `ShieldsUp.toc`.
+If you see `ShieldsUp\ShieldsUp\ShieldsUp.toc` instead, move the inner ShieldsUp folder up one level.
+
+### Step 7: Start the game the new way
+
+From now on, start WoW by double-clicking **VanillaFixes.exe** in your WoW folder, not WoW.exe.
+Tip: right-click VanillaFixes.exe, click **Send to**, then **Desktop (create shortcut)**, and use that shortcut from now on.
+
+### How you know it worked
+
+- When you log in, the chat shows: `ShieldsUp: settings on the minimap button, /su l lock, /su t timer`
+- A ShieldsUp button sits on the edge of your minimap.
+- When you have a shield up and you get hit, the number on the bar goes down.
+
+### Optional: NampowerSettings
+
+NampowerSettings is a settings window for nampower itself. You don't need it for ShieldsUp.
+To use it, copy the **NampowerSettings** folder (from step 2) into `Interface\AddOns` too, the same way as step 6.
 
 More about nampower: [Emyrk's nampower](https://github.com/Emyrk/nampower/releases) and the [Kronos nampower guide](https://kronos.chronicleclassic.com/upload#install-nampower).
 
