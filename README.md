@@ -10,7 +10,7 @@ Every absorb shield on you, on one small bar. For WoW 1.12.1 on Kronos.
 
 **2. Unzip** the zip into your WoW folder (the one with WoW.exe). Click **Replace** if asked.
 
-**3. Play** by double-clicking **VanillaFixes.exe** in that folder, not WoW.exe or the launcher.
+**3. Start** WoW by double-clicking **VanillaFixes.exe** in your WoW folder. From now on, always start WoW this way.
 
 You'll know it worked when the ShieldsUp button is on your minimap.
 
