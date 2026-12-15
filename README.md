@@ -2,11 +2,11 @@
 
 Every absorb shield on you, on one small bar. For WoW 1.12.1 on Kronos.
 
-![Bars for every class](docs/classes-overview.png)
+![Settings window with all 6 bar styles](docs/settings-window.png)
 
 ## Install
 
-**1. Download** [ShieldsUp-v17.zip](https://github.com/Smopraq/ShieldsUp/releases).
+**1. Download** [ShieldsUp-v22f.zip](https://github.com/Smopraq/ShieldsUp/releases).
 
 **2. Unzip** the zip into your WoW folder (the one with WoW.exe). Click **Replace** if asked.
 
@@ -24,17 +24,17 @@ You'll know it worked when the ShieldsUp button is on your minimap.
 
 ## Commands
 
-`/su` settings · `/su l` lock the bar · `/su t` timers
+`/su` settings · `/su l` lock the bar · `/su t` shield timers
 
-## More pictures
+## Settings
 
-All 12 bar styles:
+**Open** with `/su` or the minimap button.
 
-![Bar styles](docs/bar-styles.png)
+**Style:** click one of the 6 bars.
 
-Settings window:
+**Size:** Bar scale and Bar height sliders.
 
-![Settings window](docs/settings-window.png)
+**Switches:** Shield timers, Show items and consumables, Lock position, Hide out of combat.
 
 ## Credits
 

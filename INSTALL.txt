@@ -1,7 +1,7 @@
 ShieldsUp - install
 ===================
 
-1. DOWNLOAD  ShieldsUp-v17.zip from https://github.com/Smopraq/ShieldsUp/releases
+1. DOWNLOAD  ShieldsUp-v22f.zip from https://github.com/Smopraq/ShieldsUp/releases
 
 2. UNZIP     the zip into your WoW folder (the one with WoW.exe).
              Click "Replace" if asked.
@@ -25,7 +25,7 @@ Problems?
 
 
 Commands
-   /su settings   /su l lock the bar   /su t timers
+   /su settings   /su l lock the bar   /su t shield timers
 
 Credits
    ShieldsUp: Smopraq (L)
