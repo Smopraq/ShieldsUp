@@ -1,74 +1,56 @@
 ShieldsUp - how to install
 ==========================
 
-If you are reading this, you probably already unpacked the zip.
-The easiest way is the 4 steps below. They are also on
-https://github.com/Smopraq/ShieldsUp (with the same words).
+Everything is in one download. It takes about 3 minutes.
+The same steps are on https://github.com/Smopraq/ShieldsUp
 
 
-STEP 1 - Find your WoW folder
-   This is the folder where your game is installed. Pick one way:
+1. Find your WoW folder
+   - Start WoW the way you always do.
+   - Press Ctrl + Shift + Esc to open Task Manager.
+   - Right-click WoW in the list and click "Open file location".
+   - A folder opens. This is your WoW folder. Keep it open.
+   - Close WoW.
+   If WoW does not start, open File Explorer, search This PC for
+   WoW.exe, right-click it and click "Open file location".
 
-   A. You start WoW with an icon on your desktop:
-      Right-click that icon and click "Open file location".
-      (Windows 11: you may first need to click "Show more options".)
+2. Download ShieldsUp
+   Download ShieldsUp-v16.zip from
+   https://github.com/Smopraq/ShieldsUp/releases
 
-   B. You start WoW with the Twinstar Launcher (no WoW icon):
-      Open the Twinstar Launcher and open its settings.
-      Your WoW folder is listed there. Open that folder in File Explorer.
+3. Unpack it into your WoW folder
+   - Right-click ShieldsUp-v16.zip in your Downloads folder and click
+     "Extract All".
+   - Click "Browse", select your WoW folder and click "Extract".
+   - When Windows asks about existing files, click
+     "Replace the files in the destination".
 
-   C. Still not sure? Open File Explorer, click "This PC" on the left,
-      type WoW.exe in the search box at the top right and wait.
-      Right-click the result and click "Open file location".
-
-   You are in the right folder if you see a file called "WoW" (or "WoW.exe")
-   and a folder called "Interface". Leave this folder open.
-
-STEP 2 - Download ShieldsUp
-   Go to https://github.com/Smopraq/ShieldsUp/releases
-   Click ShieldsUp-v16.zip. It goes to your Downloads folder.
-
-STEP 3 - Unpack it into your WoW folder
-   1. Open your Downloads folder.
-   2. Right-click ShieldsUp-v16.zip and click "Extract All...".
-   3. Click "Browse...", pick your WoW folder, click "Select Folder".
-   4. Click "Extract".
-   5. If Windows asks about files that already exist, click
-      "Replace the files in the destination".
-
-STEP 4 - Start the game the new way
-   1. In your WoW folder, right-click "VanillaFixes" (or "VanillaFixes.exe").
-   2. Click "Send to", then "Desktop (create shortcut)".
-   3. From now on, double-click that new desktop icon to play.
-   The first time, VanillaFixes shows a message that it loads
-   nampower.dll. Click OK.
-
-   Twinstar Launcher users: keep using the launcher for updates, but to
-   play, start the game with the VanillaFixes desktop icon instead of
-   "Play" in the launcher. ShieldsUp only works when the game was
-   started through VanillaFixes.
-
-   Windows or your antivirus warns about VanillaFixes? This is a known
-   false alarm (see https://github.com/hannesmann/vanillafixes/releases).
-   On the blue Windows warning, click "More info", then "Run anyway".
+4. Play
+   - In your WoW folder, right-click VanillaFixes and click "Send to",
+     then "Desktop (create shortcut)".
+   - From now on, start the game with this new desktop icon.
+   - The first time, VanillaFixes says it loads nampower. Click OK.
+   If you use the Twinstar Launcher, keep it for updates, but play with
+   the VanillaFixes icon.
+   If Windows or your antivirus warns about VanillaFixes, it is a known
+   false alarm. Click "More info", then "Run anyway".
 
 
-How you know it worked
-   - When you log in, the chat shows:
-     "ShieldsUp: settings on the minimap button, /su l lock, /su t timer"
-   - A ShieldsUp button sits on the edge of your minimap.
-   - With a shield up, the number on the bar goes down when you get hit.
+It worked if
+   - the chat says "ShieldsUp: settings on the minimap button, /su l lock,
+     /su t timer" when you log in,
+   - a ShieldsUp button sits on your minimap,
+   - the number on the bar goes down when you get hit with a shield up.
 
 
-Already use other game mods (like SuperWoW) with your own dlls.txt?
-   Click "Skip" for dlls.txt in step 3, and make sure your own dlls.txt
-   has a line: nampower.dll
+Already have your own dlls.txt for other mods such as SuperWoW?
+   Click "Skip" for that file in step 3 and add a line nampower.dll to yours.
 
 
 Using ShieldsUp
-   Type /su or click the ShieldsUp minimap button to open the settings.
-   /su l   lock or unlock the bar
-   /su t   show or hide the timers
+   /su      open the settings (or click the minimap button)
+   /su l    lock or unlock the bar
+   /su t    show or hide the timers
 
 
 Credits
@@ -78,4 +60,4 @@ Credits
    NampowerSettings by Emyrk: https://github.com/Emyrk/nampowersettings
    VanillaFixes 1.5.3 by hannesmann (MIT license):
    https://github.com/hannesmann/vanillafixes
-   Licenses are in the "ShieldsUp licenses" folder.
+   Licenses are in this folder.
