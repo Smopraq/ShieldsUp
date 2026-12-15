@@ -2,20 +2,25 @@ ShieldsUp - install
 ===================
 
 1. DOWNLOAD  ShieldsUp-v16.zip from https://github.com/Smopraq/ShieldsUp/releases
-2. UNZIP     it into your WoW folder. Click "Replace".
-3. PLAY      with VanillaFixes from that folder.
 
-Done when the ShieldsUp button shows on your minimap.
+2. FIND      your WoW folder: start WoW, press Ctrl + Shift + Esc,
+             right-click WoW, click "Open file location". Close WoW.
+
+3. UNZIP     the zip into that folder. Click "Replace" if asked.
+
+4. PLAY      by double-clicking VanillaFixes.exe in that folder,
+             not WoW.exe or the launcher.
+
+You'll know it worked when the ShieldsUp button is on your minimap.
 
 
-Where is my WoW folder?
-   Start WoW, press Ctrl + Shift + Esc, right-click WoW,
-   click "Open file location". Close WoW.
+Problems?
+   Antivirus warning: known false alarm for VanillaFixes.
+      Click "More info", then "Run anyway".
+   You already have your own dlls.txt: click "Skip" for it,
+      then add the line nampower.dll to yours.
+   Can't find the folder: search This PC in File Explorer for WoW.exe.
 
-Good to know
-   Twinstar Launcher?  Keep it for updates. Play with VanillaFixes.
-   Antivirus warning?  Known false alarm. "More info", "Run anyway".
-   Own dlls.txt?       "Skip" it and add the line nampower.dll.
 
 Commands
    /su settings   /su l lock the bar   /su t timers
