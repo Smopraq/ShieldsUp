@@ -8,11 +8,9 @@ Every absorb shield on you, on one small bar. For WoW 1.12.1 on Kronos.
 
 **1. Download** [ShieldsUp-v16.zip](https://github.com/Smopraq/ShieldsUp/releases).
 
-**2. Find** your WoW folder: start WoW, press **Ctrl + Shift + Esc**, right-click **WoW**, click **Open file location**. Close WoW.
+**2. Unzip** the zip into your WoW folder (the one with WoW.exe). Click **Replace** if asked.
 
-**3. Unzip** the zip into that folder. Click **Replace** if asked.
-
-**4. Play** by double-clicking **VanillaFixes.exe** in that folder, not WoW.exe or the launcher.
+**3. Play** by double-clicking **VanillaFixes.exe** in that folder, not WoW.exe or the launcher.
 
 You'll know it worked when the ShieldsUp button is on your minimap.
 
@@ -20,7 +18,7 @@ You'll know it worked when the ShieldsUp button is on your minimap.
 
 - **Antivirus warning:** known false alarm for VanillaFixes. Click **More info**, then **Run anyway**.
 - **You already have your own dlls.txt:** click **Skip** for it, then add the line `nampower.dll` to yours.
-- **Can't find the folder:** search **This PC** in File Explorer for `WoW.exe`.
+- **Can't find your WoW folder?** Search **This PC** for `WoW.exe`.
 
 ## Commands
 
