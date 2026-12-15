@@ -1,11 +1,7 @@
 # ShieldsUp
 
-A World of Warcraft 1.12.1 addon, made for the Kronos private server.
-
-ShieldsUp shows how much absorb is left on every absorb shield on you on one small bar:
-mage, priest and warlock shields, Spellstones, protection potions and items.
-Each shield gets its own colored part of the bar, with a timer, and the bar counts
-down as hits are absorbed.
+Every absorb shield on you, on one small bar.
+For WoW 1.12.1 on Kronos.
 
 ## Install
 
