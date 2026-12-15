@@ -6,7 +6,7 @@ Every absorb shield on you, on one small bar. For WoW 1.12.1 on Kronos.
 
 ## Install
 
-**1. Download** [ShieldsUp-v16.zip](https://github.com/Smopraq/ShieldsUp/releases).
+**1. Download** [ShieldsUp-v17.zip](https://github.com/Smopraq/ShieldsUp/releases).
 
 **2. Unzip** the zip into your WoW folder (the one with WoW.exe). Click **Replace** if asked.
 

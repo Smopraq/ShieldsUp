@@ -1,7 +1,7 @@
 ShieldsUp - install
 ===================
 
-1. DOWNLOAD  ShieldsUp-v16.zip from https://github.com/Smopraq/ShieldsUp/releases
+1. DOWNLOAD  ShieldsUp-v17.zip from https://github.com/Smopraq/ShieldsUp/releases
 
 2. UNZIP     the zip into your WoW folder (the one with WoW.exe).
              Click "Replace" if asked.
