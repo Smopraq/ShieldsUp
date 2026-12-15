@@ -45,6 +45,15 @@ local SCHOOL_COLOR = {
 	[64] = { 70, 8, 0, 247, 247, 162 },      -- Arcane   #460800 -> #F7F7A2
 }
 local OTHER_COLOR = { 58, 58, 92, 220, 220, 240 } -- more than one school
+-- Brighter colors for the Neon style (each shield its own clear hue, bright on dark).
+-- Shields not in this list keep their own color.
+local VIVID = {
+	["Ice Barrier"] = { 20, 70, 90, 110, 230, 255 },
+	["Mana Shield"] = { 10, 30, 110, 90, 140, 255 },
+	["Fire Ward"] = { 110, 25, 5, 255, 130, 40 },
+	["Frost Ward"] = { 20, 40, 120, 150, 200, 255 },
+	["Power Word: Shield"] = { 110, 90, 10, 255, 225, 90 },
+}
 
 -- Time marker: a 1 pixel center line with a 3 pixel glow on each side.
 -- Colors are 0-255: center first, then glow.
@@ -67,7 +76,8 @@ local EMPTY_ALPHA = 0.5  -- the emptied part of a slot: the shield's dark color 
 local TIMER_OFFSET = 10
 local ICON_MIN = 10      -- icons on the bar are at least this many pixels high
 
--- Bar styles (the 12 presets of bar-gallery.png). Colors are 0-1.
+-- Bar styles: the 3 slot styles first, then the 3 v19 styles (kept from the 12 presets of bar-gallery.png). Colors are 0-1.
+-- pic: picture of the style in the settings window (textures folder).
 -- h: bar height. bg: background color. bgPad: background reaches this far outside the bar.
 -- fill: "grad" (dark color + diagonal light gradient), "blocks" (one block per 60 absorb), "neon" (glowing line).
 -- over2: extra pattern over the fill. empty: how the emptied part of a slot looks.
@@ -75,120 +85,52 @@ local ICON_MIN = 10      -- icons on the bar are at least this many pixels high
 -- marker: "line" (moving line), "under" (tick on a line under the slot), "tier" (separate timer line under the bar).
 -- markColor/markGlow: marker color instead of the shield's own, and whether the glow is drawn.
 -- gap: pixels between slots. padL: extra room left of the bar before the total number.
-local GOLD = { 0.79, 0.64, 0.24 }
-local CYAN = { 0.44, 0.78, 0.88 }
 local WHITE = { 1, 1, 1 }
 
 -- Frame parts: { layer, texture or nil, r, g, b, a, point, barPoint, x, y, point2, barPoint2, x2, y2, height, width, texcoords }
 -- layer: "bg" under the segments, "top" over the segments, "edge" outside the bar.
 -- A part with two points stretches with the bar; a part with one point uses height and width.
-local function Edges(pad, size, top, left, right, bottom)
-	return {
-		{ "edge", nil, top[1], top[2], top[3], 1, "TOPLEFT", "TOPLEFT", -pad, pad, "TOPRIGHT", "TOPRIGHT", pad, pad, size },
-		{ "edge", nil, bottom[1], bottom[2], bottom[3], 1, "BOTTOMLEFT", "BOTTOMLEFT", -pad, -pad, "BOTTOMRIGHT", "BOTTOMRIGHT", pad, -pad, size },
-		{ "edge", nil, left[1], left[2], left[3], 1, "TOPLEFT", "TOPLEFT", -pad, pad, "BOTTOMLEFT", "BOTTOMLEFT", -pad, -pad, nil, size },
-		{ "edge", nil, right[1], right[2], right[3], 1, "TOPRIGHT", "TOPRIGHT", pad, pad, "BOTTOMRIGHT", "BOTTOMRIGHT", pad, -pad, nil, size },
-	}
-end
-
--- Rounded ends: the two halves of a circle left and right of the bar.
-local function Caps(h, r, g, b, a)
-	return {
-		{ "bg", "cap", r, g, b, a, "RIGHT", "LEFT", 0, 0, nil, nil, 0, 0, h, h / 2, { 0, 0.5, 0, 1 } },
-		{ "bg", "cap", r, g, b, a, "LEFT", "RIGHT", 0, 0, nil, nil, 0, 0, h, h / 2, { 0.5, 1, 0, 1 } },
-	}
-end
-
--- Corner brackets left and right of the bar.
-local function Brackets(h, c)
-	local t = h + 6
-	return {
-		{ "edge", nil, c[1], c[2], c[3], 1, "RIGHT", "LEFT", -2, 0, nil, nil, 0, 0, t, 1 },
-		{ "edge", nil, c[1], c[2], c[3], 1, "TOPLEFT", "TOPLEFT", -3, 3, nil, nil, 0, 0, 1, 4 },
-		{ "edge", nil, c[1], c[2], c[3], 1, "BOTTOMLEFT", "BOTTOMLEFT", -3, -3, nil, nil, 0, 0, 1, 4 },
-		{ "edge", nil, c[1], c[2], c[3], 1, "LEFT", "RIGHT", 2, 0, nil, nil, 0, 0, t, 1 },
-		{ "edge", nil, c[1], c[2], c[3], 1, "TOPRIGHT", "TOPRIGHT", 3, 3, nil, nil, 0, 0, 1, 4 },
-		{ "edge", nil, c[1], c[2], c[3], 1, "BOTTOMRIGHT", "BOTTOMRIGHT", 3, -3, nil, nil, 0, 0, 1, 4 },
-	}
-end
-
-local function Join(a, b)
-	local t = {}
-	for i = 1, table.getn(a) do
-		table.insert(t, a[i])
-	end
-	for i = 1, table.getn(b) do
-		table.insert(t, b[i])
-	end
-	return t
-end
-
+-- Slot styles (slot = true), signed off by L 2026-12-15 (renders: bar-presets-fresh/round4/kept-styles.png):
+-- each shield has its own slot with a 1 pixel outline, a square icon in front with the same outline,
+-- 1 pixel clear between icon and slot and between shields, and above each slot a thin timer strip
+-- with the seconds above it. Nothing but absorb is drawn inside or under the bar.
+-- edge: slot and icon outline color (0-1), or "light" (the shield's light color, with a black ring outside).
+-- vivid: the brighter VIVID colors where a shield has one. timer[3] = "light": seconds in the shield's light color.
+local SLOT_GAP = 3   -- icon to slot and slot to next icon: 1 pixel outline, 1 pixel clear, 1 pixel outline
+local STRIP_H = 3    -- timer strip height
+local STRIP_GAP = 4  -- pixels between the top of the slot outline and the timer strip
 local STYLES = {
-	{ -- 1 Classic Blizzard: gold frame, gold numbers
-		name = "Classic Blizzard", h = 10, bg = { 0, 0, 0, 0.6 }, fill = "grad", empty = "solid",
-		pieces = Edges(2, 1, GOLD, GOLD, GOLD, GOLD), padL = 3,
-		number = { "left", 12, 1, 0.82, 0 }, timer = { "right", 8, 1, 0.82, 0 },
-		marker = "line", markColor = { 1, 0.82, 0 }, markGlow = false, gap = 0,
+	{ -- Floating glow: diagonal gradient, soft shadow under the bar
+		name = "Floating glow", pic = "card_glow", slot = true, fill = "grad", empty = "solid", emptyAlpha = 0.45,
+		edge = { 30 / 255, 30 / 255, 30 / 255 }, halo = true, pieces = {}, padL = 2,
+		number = { "left", 20, 1, 1, 1 }, timer = { "strip", 10, 1, 1, 1 }, gap = SLOT_GAP,
 	},
-	{ -- 2 Glass tube: round, glossy shine
-		name = "Glass tube", h = 10, bg = { 0, 0, 0, 0.55 }, fill = "grad", empty = "solid",
-		pieces = Join(Caps(10, 0, 0, 0, 0.55), { { "top", "gloss", 1, 1, 1, 0.6, "TOPLEFT", "TOPLEFT", 0, 0, "BOTTOMRIGHT", "BOTTOMRIGHT", 0, 0 } }), padL = 6,
-		number = { "left", 13, 1, 1, 1 }, timer = { "inside", 7, 1, 1, 1 },
-		marker = "line", gap = 0,
+	{ -- Neon: bright flat fill with a glow and a white line, outlined in the shield's color
+		name = "Neon", pic = "card_neon", slot = true, fill = "neon", empty = "solid", emptyAlpha = 0.35,
+		edge = "light", vivid = true, pieces = {}, padL = 2,
+		number = { "left", 20, 1, 1, 1 }, timer = { "strip", 10, "light" }, gap = SLOT_GAP,
 	},
-	{ -- 3 Neon: glowing lines, seconds above
-		name = "Neon", h = 4, fill = "neon", empty = "outline", pieces = {}, padL = 2,
-		number = { "left", 14, 1, 1, 1 }, timer = { "above", 8, "light" },
-		marker = "line", markColor = WHITE, markExtra = 6, gap = 6,
+	{ -- Armor blocks: light blocks over the dark color
+		name = "Armor blocks", pic = "card_armor", slot = true, fill = "blocks", empty = "blocks", emptyAlpha = 0.7,
+		edge = { 60 / 255, 60 / 255, 60 / 255 }, pieces = {}, padL = 2,
+		number = { "left", 20, 1, 1, 1 }, timer = { "strip", 10, 1, 1, 1 }, gap = SLOT_GAP,
 	},
-	{ -- 4 Armor blocks: one block per 60 absorb, timer underline
-		name = "Armor blocks", h = 10, fill = "blocks", empty = "blocks", pieces = {}, padL = 2,
-		number = { "left", 14, 1, 1, 1 }, timer = { "above", 8, 1, 1, 1 },
-		marker = "under", gap = 8,
-	},
-	{ -- 5 Sci-fi HUD: corner brackets, scanlines, two digit seconds
-		name = "Sci-fi HUD", h = 10, bg = { 0, 0.05, 0.08, 0.6 }, fill = "grad", over2 = "scan", empty = "solid",
-		pieces = Brackets(10, CYAN), padL = 6,
-		number = { "left", 13, CYAN[1], CYAN[2], CYAN[3] }, timer = { "right", 8, 1, 1, 1, "%02d" },
-		marker = "line", gap = 0,
-	},
-	{ -- 6 Minimal: thin line, big number above
-		name = "Minimal", h = 3, bg = { 0, 0, 0, 0.4 }, fill = "grad", empty = "solid", pieces = {}, padL = 0,
-		number = { "above", 14, 1, 1, 1 }, timer = { "below", 7, 0.75, 0.75, 0.75 },
-		marker = "line", markExtra = 4, gap = 6,
-	},
-	{ -- 7 Candy stripes: diagonal stripes, rounded
-		name = "Candy stripes", h = 10, bg = { 0.05, 0.05, 0.05, 0.6 }, fill = "grad", over2 = "stripes", empty = "solid",
-		pieces = Caps(10, 0.05, 0.05, 0.05, 0.6), padL = 6,
-		number = { "left", 14, 1, 1, 1 }, timer = { "inside", 8, 1, 1, 1 },
-		marker = "line", markColor = WHITE, markGlow = false, gap = 0,
-	},
-	{ -- 8 Metal: brushed steel frame, bevel
-		name = "Metal", h = 10, bg = { 0, 0, 0, 0.85 }, bgPad = 1, fill = "grad", empty = "solid",
-		pieces = Edges(3, 2, { 0.85, 0.85, 0.85 }, { 0.69, 0.69, 0.69 }, { 0.54, 0.54, 0.54 }, { 0.42, 0.42, 0.42 }), padL = 5,
-		number = { "left", 12, 1, 1, 1 }, timer = { "right", 8, 1, 1, 1 },
-		marker = "line", gap = 0,
-	},
-	{ -- 9 Floating glow: soft fade, numbers on top
-		name = "Floating glow", h = 6, fill = "grad", empty = "solid", emptyAlpha = 0.3,
+	-- The v19 styles, kept next to the new ones (L, 2026-12-15).
+	{ -- Floating glow: soft fade, numbers on top
+		name = "Floating glow classic", pic = "style9", h = 6, fill = "grad", empty = "solid", emptyAlpha = 0.3,
 		pieces = { { "bg", "fade", 1, 1, 1, 1, "TOPLEFT", "TOPLEFT", -30, 14, "BOTTOMRIGHT", "BOTTOMRIGHT", 30, -10 } }, padL = 0,
-		number = { "aboveCenter", 12, 1, 1, 1 }, timer = { "below", 7, 0.8, 0.8, 0.8 },
+		number = { "aboveCenter", 12, 1, 1, 1 }, timer = { "below", 10, 0.8, 0.8, 0.8 },
 		marker = "line", markColor = WHITE, markGlow = false, markExtra = 2, gap = 0,
 	},
-	{ -- 10 Two-tier: absorb bar plus separate timer line under it
-		name = "Two-tier", h = 10, bg = { 0, 0, 0, 0.6 }, fill = "grad", empty = "solid", pieces = {}, padL = 0,
-		number = { "left", 14, 1, 1, 1 }, timer = { "right", 9, 1, 1, 1 },
-		marker = "tier", gap = 2,
+	{ -- Neon: glowing lines, seconds above
+		name = "Neon classic", pic = "style3", h = 4, fill = "neon", empty = "outline", pieces = {}, padL = 2,
+		number = { "left", 14, 1, 1, 1 }, timer = { "above", 10, "light" },
+		marker = "line", markColor = WHITE, markExtra = 6, gap = 6,
 	},
-	{ -- 11 Chevrons: arrow-shaped segments
-		name = "Chevrons", h = 10, bg = { 0, 0, 0, 0.5 }, fill = "grad", empty = "solid", tip = true, pieces = {}, padL = 0,
-		number = { "left", 14, 1, 1, 1 }, timer = { "inside", 7, 1, 1, 1 },
-		marker = "line", gap = 7,
-	},
-	{ -- 12 Icon tabs: small shield-colored tab before each bar
-		name = "Icon tabs", h = 10, bg = { 0, 0, 0, 0.6 }, fill = "grad", empty = "solid", tab = true, pieces = {}, padL = 0,
-		number = { "left", 14, 1, 1, 1 }, timer = { "right", 8, 1, 1, 1 },
-		marker = "line", gap = 3,
+	{ -- Armor blocks: one block per 60 absorb, timer underline
+		name = "Armor blocks classic", pic = "style4", h = 10, fill = "blocks", empty = "blocks", pieces = {}, padL = 2,
+		number = { "left", 14, 1, 1, 1 }, timer = { "above", 10, 1, 1, 1 },
+		marker = "under", gap = 8,
 	},
 }
 
@@ -210,12 +152,43 @@ local segs = {}      -- spell id -> textures of its segment
 local demo = {}      -- spell id -> true for the example shields shown while the settings window is open
 local showTimer = true
 local showIcons = false
+local showNumber = true
+local showItems = true   -- shields from potions and items
+local combatOnly = false
+local inCombat = false
+local scalePct = 100     -- bar scale in percent
+local heightPx = 18      -- bar height in pixels
 local styleIndex = 1
 local minimapX = -0.94 -- minimap button direction from the minimap center: lower left
 local minimapY = -0.34
 local pulseTime = 0
 local locked = true
-local style = STYLES[1]
+local style
+
+-- The current style with the bar height from the settings.
+local function SetStyle(i)
+	styleIndex = i
+	style = {}
+	for k, v in pairs(STYLES[i]) do
+		style[k] = v
+	end
+	style.h = heightPx
+end
+SetStyle(1)
+
+-- Class shields; every other shield comes from a potion or an item.
+local CLASS_SHIELD = {
+	["Ice Barrier"] = true, ["Mana Shield"] = true, ["Fire Ward"] = true, ["Frost Ward"] = true,
+	["Power Word: Shield"] = true, ["Shadow Ward"] = true, ["Sacrifice"] = true,
+}
+
+-- Seconds as "45", or "1:30" from one minute up.
+local function FormatTime(t)
+	if t >= 60 then
+		return string.format("%d:%02d", floor(t / 60), math.mod(t, 60))
+	end
+	return string.format("%d", t)
+end
 
 -- Spell data ----------------------------------------------------------------------
 
@@ -298,8 +271,12 @@ bar:Hide()
 
 local bg = bar:CreateTexture(nil, "BACKGROUND")
 
+-- Child frame for the slot styles' slots, icons and timer strips, drawn over their black slot background and glow.
+local slotFrame = CreateFrame("Frame", nil, bar)
+slotFrame:SetAllPoints(bar)
+
 -- Child frame so the time markers are drawn on top of the segments.
-local lineFrame = CreateFrame("Frame", nil, bar)
+local lineFrame = CreateFrame("Frame", nil, slotFrame)
 lineFrame:SetAllPoints(bar)
 
 -- Child frame of lineFrame so the numbers are drawn on top of the time markers.
@@ -349,6 +326,75 @@ local function PaintSegment(id)
 		s.alpha[tex] = a
 		tex:SetAlpha(a)
 	end
+	if st.slot then
+		if st.vivid and VIVID[info[id].name] then
+			c = VIVID[info[id].name]
+		end
+		local lr, lg, lb = Light(c)
+		local dr, dg, db = Dark(c)
+		s.halo:SetVertexColor(1, 1, 1)
+		Strength(s.halo, 1)
+		Strength(s.back, 1)
+		s.nglow:SetVertexColor(lr, lg, lb)
+		Strength(s.nglow, 0.8)
+		local er, eg, eb = 0, 0, 0
+		if st.edge == "light" then
+			er, eg, eb = lr, lg, lb
+		else
+			er, eg, eb = st.edge[1], st.edge[2], st.edge[3]
+		end
+		for k = 1, 4 do
+			Strength(s.ring[k], 1)
+			s.edge[k]:SetTexture(er, eg, eb)
+			Strength(s.edge[k], 1)
+			s.iedge[k]:SetTexture(er, eg, eb)
+			Strength(s.iedge[k], 1)
+		end
+		-- Emptied part.
+		if st.empty == "blocks" then
+			s.sEmpty:SetTexture(PATH .. "blocks")
+			s.sEmpty:SetVertexColor(dr, dg, db)
+		else
+			s.sEmpty:SetTexture(dr, dg, db)
+			s.sEmpty:SetVertexColor(1, 1, 1)
+			s.sEmpty:SetTexCoord(0, 1, 0, 1)
+		end
+		Strength(s.sEmpty, st.emptyAlpha)
+		-- Colored part: base color, then the gradient or the blocks over it.
+		if st.fill == "neon" then
+			s.sBase:SetTexture(lr, lg, lb)
+		else
+			s.sBase:SetTexture(dr, dg, db)
+		end
+		Strength(s.sBase, 1)
+		if st.fill == "blocks" then
+			s.sOver:SetTexture(PATH .. "blocks")
+		else
+			s.sOver:SetTexture(PATH .. "diagonal")
+		end
+		s.sOver:SetVertexColor(lr, lg, lb)
+		Strength(s.sOver, 1)
+		Strength(s.nline, 0.85)
+		s.sIcon:SetTexture(info[id].icon)
+		Strength(s.sIcon, 1)
+		-- Timer strip: black edge, dark track in the shield's hue, light time left.
+		Strength(s.stripBox, 1)
+		s.stripTrack:SetTexture(lr * 0.22, lg * 0.22, lb * 0.22)
+		Strength(s.stripTrack, 1)
+		s.stripFill:SetTexture(lr, lg, lb)
+		Strength(s.stripFill, 1)
+		for k = 1, 7 do
+			s.marks[k].on = false
+		end
+		s.timer:SetFont(FONT, st.timer[2], FONT_FLAGS)
+		if st.timer[3] == "light" then
+			s.timer:SetTextColor(lr, lg, lb)
+		else
+			s.timer:SetTextColor(st.timer[3], st.timer[4], st.timer[5])
+		end
+		Strength(s.timer, 1)
+		return
+	end
 	-- The colored part.
 	if st.fill == "blocks" then
 		s.base:SetTexture(PATH .. "blocks")
@@ -390,6 +436,15 @@ local function PaintSegment(id)
 	Strength(s.track, 0.35)
 	s.tier:SetTexture(Light(c))
 	Strength(s.tier, 0.9)
+	if st.marker == "under" then
+		-- Timer under the bar: line in the light color, white tick with a black edge on its sides.
+		s.track:SetTexture(Light(c))
+		Strength(s.track, 0.8)
+		s.eTop:SetTexture(0, 0, 0)
+		Strength(s.eTop, 1)
+		s.tier:SetTexture(1, 1, 1)
+		Strength(s.tier, 1)
+	end
 	s.tip:SetVertexColor(Light(c))
 	Strength(s.tip, 1)
 	Strength(s.chev, 0.7)
@@ -414,7 +469,7 @@ local function PaintSegment(id)
 			mk.tex:SetTexture(m[4] / 255, m[5] / 255, m[6] / 255)
 		end
 		mk.tex:SetHeight(markH)
-		mk.on = st.marker ~= "tier" and (mk.offset == 0 or (st.markGlow ~= false and st.marker == "line"))
+		mk.on = st.marker ~= "tier" and st.marker ~= "under" and (mk.offset == 0 or (st.markGlow ~= false and st.marker == "line"))
 	end
 	-- Seconds number.
 	s.timer:SetFont(FONT, st.timer[2], FONT_FLAGS)
@@ -463,6 +518,44 @@ local function MakeSegment(id)
 		s.icon = NewTexture(bar, "OVERLAY")
 		s.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 		s.all = { s.glow, s.base, s.empty, s.over, s.over2, s.eTop, s.eBot, s.eEnd, s.track, s.tier, s.tip, s.chev, s.tabB, s.tabI, s.icon }
+		-- Slot styles. On the bar: shadow, black slot background and black ring, neon glow (each its own layer).
+		s.halo = NewTexture(bar, "BACKGROUND")
+		s.halo:SetTexture(PATH .. "fade")
+		s.back = NewTexture(bar, "BORDER")
+		s.back:SetTexture(0, 0, 0)
+		s.ring = {}
+		for k = 1, 4 do
+			s.ring[k] = NewTexture(bar, "BORDER")
+			s.ring[k]:SetTexture(0, 0, 0)
+		end
+		s.nglow = NewTexture(bar, "ARTWORK")
+		s.nglow:SetTexture(PATH .. "glow")
+		-- On slotFrame, over those: outlines, emptied and colored part, icon, timer strip.
+		s.edge = {}
+		s.iedge = {}
+		for k = 1, 4 do
+			s.edge[k] = NewTexture(slotFrame, "BACKGROUND")
+			s.iedge[k] = NewTexture(slotFrame, "BACKGROUND")
+		end
+		s.sEmpty = NewTexture(slotFrame, "BACKGROUND")
+		s.sBase = NewTexture(slotFrame, "BACKGROUND")
+		s.stripBox = NewTexture(slotFrame, "BACKGROUND")
+		s.stripBox:SetTexture(0, 0, 0)
+		s.sOver = NewTexture(slotFrame, "BORDER")
+		s.sIcon = NewTexture(slotFrame, "BORDER")
+		s.sIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+		s.stripTrack = NewTexture(slotFrame, "BORDER")
+		s.nline = NewTexture(slotFrame, "ARTWORK")
+		s.nline:SetTexture(1, 1, 1)
+		s.stripFill = NewTexture(slotFrame, "ARTWORK")
+		for _, tex in ipairs({ s.halo, s.back, s.nglow, s.sEmpty, s.sBase, s.stripBox, s.sOver, s.sIcon, s.stripTrack, s.nline, s.stripFill }) do
+			table.insert(s.all, tex)
+		end
+		for k = 1, 4 do
+			table.insert(s.all, s.ring[k])
+			table.insert(s.all, s.edge[k])
+			table.insert(s.all, s.iedge[k])
+		end
 		s.marks = {}
 		for offset = -3, 3 do
 			local mark = lineFrame:CreateTexture(nil, "OVERLAY")
@@ -491,6 +584,13 @@ end
 
 -- Width of the icon or tab in front of each slot (0 when there is none).
 local function LeadWidth()
+	if style.slot then
+		-- Square icon exactly as high as the bar, then the gap to the slot.
+		if showIcons then
+			return style.h + SLOT_GAP, style.h
+		end
+		return 0, 0
+	end
 	if showIcons then
 		local iw = style.h
 		if iw < ICON_MIN then
@@ -503,13 +603,117 @@ local function LeadWidth()
 	return 0, 0
 end
 
+-- 1 pixel frame of four textures around the box x, y, w, h (y up is positive), outside it.
+local function Frame4(t, x, y, w, h)
+	Put(t[1], x - 1, y + 1, w + 2, 1)
+	Put(t[2], x - 1, y - h, w + 2, 1)
+	Put(t[3], x - 1, y, 1, h)
+	Put(t[4], x + w, y, 1, h)
+end
+
+-- Width of the timer strip for the time left of a shield.
+local function StripWidth(id, w)
+	local timeLeft = endTime[id] - GetTime()
+	if timeLeft < 0 then
+		timeLeft = 0
+	end
+	if timeLeft > info[id].duration then
+		timeLeft = info[id].duration
+	end
+	return floor(w * timeLeft / info[id].duration + 0.5)
+end
+
+-- Draws one slot of a slot style: sx = left edge of the slot, w = slot width, fill = width of the colored part.
+local function PlaceSlot(id, sx, w, fill)
+	local s = segs[id]
+	local st = style
+	local h = st.h
+	local lead, iw = LeadWidth()
+	-- Shadow under the icon and slot.
+	if st.halo then
+		Put(s.halo, sx - lead - 14, 9, lead + w + 28, h + 18)
+	end
+	-- Black slot background, outline, and for Neon a black ring outside the light outline.
+	Put(s.back, sx, 0, w, h)
+	Frame4(s.edge, sx, 0, w, h)
+	if st.edge == "light" then
+		Frame4(s.ring, sx - 1, 1, w + 2, h + 2)
+	end
+	-- Emptied part.
+	if w - fill > 0.5 then
+		Put(s.sEmpty, sx + fill, 0, w - fill, h)
+		if st.empty == "blocks" then
+			s.sEmpty:SetTexCoord(fill / PAT_WIDTH, w / PAT_WIDTH, 0, h / TEX_HEIGHT)
+		end
+	end
+	-- Colored part.
+	if fill > 0.01 then
+		Put(s.sBase, sx, 0, fill, h)
+		if st.fill == "neon" then
+			Put(s.nglow, sx - 2, 3, fill + 4, h + 6)
+			Put(s.nline, sx, 1 - floor(h / 2), fill, 2)
+		elseif st.fill == "blocks" then
+			Put(s.sOver, sx, 0, fill, h)
+			s.sOver:SetTexCoord(0, fill / PAT_WIDTH, 0, h / TEX_HEIGHT)
+		else
+			-- The gradient texture is TEX_WIDTH wide: a wider slot stretches it over the slot.
+			local texW = TEX_WIDTH
+			if w > texW then
+				texW = w
+			end
+			Put(s.sOver, sx, 0, fill, h)
+			s.sOver:SetTexCoord(0, fill / texW, 0, h / TEX_HEIGHT)
+		end
+	end
+	-- Square icon in front of the slot, with the same outline.
+	if showIcons then
+		Put(s.sIcon, sx - lead, 0, iw, iw)
+		Frame4(s.iedge, sx - lead, 0, iw, iw)
+	end
+	-- Timer strip above the slot, the seconds above the strip.
+	if showTimer then
+		local sy = 1 + STRIP_GAP + STRIP_H
+		Put(s.stripBox, sx - 1, sy + 1, w + 2, STRIP_H + 2)
+		Put(s.stripTrack, sx, sy, w, STRIP_H)
+		local tw = StripWidth(id, w)
+		if tw > 0.01 then
+			Put(s.stripFill, sx, sy, tw, STRIP_H)
+		end
+		s.timer:ClearAllPoints()
+		s.timer:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", sx, sy + 3)
+		s.timer:Show()
+	end
+end
+
 -- Draws one slot: sx = left edge of the slot, w = slot width, fill = width of the colored part.
+-- Timer under the bar: 2 pixel line, 3 pixels under the bar, and a white tick 2 wide and 4 high
+-- where the time left ends, with 1 black pixel on its left and right.
+local function PlaceUnder(id, sx, w, timeLeft)
+	local s = segs[id]
+	local h = style.h
+	local duration = info[id].duration
+	if timeLeft > duration then
+		timeLeft = duration
+	end
+	if timeLeft < 0 then
+		timeLeft = 0
+	end
+	local px = floor(sx + w * timeLeft / duration + 0.5)
+	Put(s.track, sx, -(h + 4), w, 2)
+	Put(s.eTop, px - 2, -(h + 3), 4, 4)
+	Put(s.tier, px - 1, -(h + 3), 2, 4)
+end
+
 local function PlaceSegment(id, sx, w, fill)
 	local s = segs[id]
 	local st = style
 	local h = st.h
 	local lead, iw = LeadWidth()
 	HideSegment(s)
+	if st.slot then
+		PlaceSlot(id, sx, w, fill)
+		return
+	end
 	-- Colored part.
 	if fill > 0.01 then
 		Put(s.base, sx, 0, fill, h)
@@ -562,9 +766,17 @@ local function PlaceSegment(id, sx, w, fill)
 	end
 	-- Timer underline and timer line.
 	if st.marker == "under" then
-		Put(s.track, sx, -(h + 2), w, 1)
+		PlaceUnder(id, sx, w, endTime[id] - GetTime())
 	elseif st.marker == "tier" then
-		Put(s.tier, sx, -(h + 1), w, 2)
+		-- The timer line is as long as the time left (the ticker keeps it shrinking).
+		local timeLeft = endTime[id] - GetTime()
+		if timeLeft > info[id].duration then
+			timeLeft = info[id].duration
+		end
+		local tw = w * timeLeft / info[id].duration
+		if tw > 0.01 then
+			Put(s.tier, sx, 3, tw, 2) -- 1 pixel above the bar
+		end
 	end
 	for k = 1, 7 do
 		if s.marks[k].on then
@@ -594,8 +806,10 @@ local function Update()
 	local total = 0
 	local totalLeft = 0
 	for i = 1, table.getn(order) do
-		total = total + (active[order[i]] or 0)
-		totalLeft = totalLeft + (ShownLeft(order[i]) or 0)
+		if showItems or CLASS_SHIELD[info[order[i]].name] then
+			total = total + (active[order[i]] or 0)
+			totalLeft = totalLeft + (ShownLeft(order[i]) or 0)
+		end
 	end
 
 	local lead = LeadWidth()
@@ -605,14 +819,24 @@ local function Update()
 		local s = segs[id]
 		local v = ShownLeft(id)
 		local w, fill
-		if removing[id] then
+		if not showItems and not CLASS_SHIELD[info[id].name] then
+			v = nil
+		elseif removing[id] then
 			w = shownW[id]
 			fill = shownFill[id]
 		elseif v and v > 0 then
 			w = active[id] / ABSORB_PER_PIXEL
 			fill = w * v / active[id]
+			-- Slot styles use whole pixels, so their 1 pixel outlines and gaps stay sharp.
+			if style.slot then
+				w = floor(w + 0.5)
+				fill = floor(v / ABSORB_PER_PIXEL + 0.5)
+				if fill > w then
+					fill = w
+				end
+			end
 		end
-		if i > 1 then
+		if i > 1 and x > 0 then
 			x = x + style.gap
 		end
 		if w then
@@ -623,13 +847,20 @@ local function Update()
 			x = x + lead + w
 		else
 			HideSegment(s)
-			if active[id] then
-				PlaceSegment(id, x + lead, active[id] / ABSORB_PER_PIXEL, 0)
+			if active[id] and (showItems or CLASS_SHIELD[info[id].name]) then
+				w = active[id] / ABSORB_PER_PIXEL
+				if style.slot then
+					w = floor(w + 0.5)
+				end
+				PlaceSegment(id, x + lead, w, 0)
 				for k = 1, 7 do
 					s.marks[k].tex:Hide()
 				end
 				s.timer:Hide()
-				x = x + lead + active[id] / ABSORB_PER_PIXEL
+				s.stripBox:Hide()
+				s.stripTrack:Hide()
+				s.stripFill:Hide()
+				x = x + lead + w
 			end
 			shownW[id] = nil
 			shownFill[id] = nil
@@ -638,8 +869,16 @@ local function Update()
 
 	if total > 0 then
 		bar:SetWidth(x)
-		text:SetText(floor(totalLeft + 0.5))
-		bar:Show()
+		if showNumber then
+			text:SetText(floor(totalLeft + 0.5))
+		else
+			text:SetText("")
+		end
+		if combatOnly and not inCombat and locked and not ShieldsUpSettings:IsShown() then
+			bar:Hide()
+		else
+			bar:Show()
+		end
 	else
 		bar:SetWidth(BAR_WIDTH)
 		text:SetText("")
@@ -833,7 +1072,9 @@ ticker:SetScript("OnUpdate", function()
 					s.marks[k].tex:ClearAllPoints()
 					s.marks[k].tex:SetPoint("CENTER", bar, "TOPLEFT", pos + s.marks[k].offset, markY)
 				end
-				if style.marker == "tier" then
+				if style.marker == "under" then
+					PlaceUnder(id, shownX[id], shownW[id], timeLeft)
+				elseif style.marker == "tier" then
 					local tw = shownW[id] * timeLeft / duration
 					if tw > 0.01 then
 						s.tier:SetWidth(tw)
@@ -841,8 +1082,16 @@ ticker:SetScript("OnUpdate", function()
 					else
 						s.tier:Hide()
 					end
+				elseif style.slot and showTimer then
+					local tw = floor(shownW[id] * timeLeft / duration + 0.5)
+					if tw > 0.01 then
+						s.stripFill:SetWidth(tw)
+						s.stripFill:Show()
+					else
+						s.stripFill:Hide()
+					end
 				end
-				s.timer:SetText(string.format(style.timer[6] or "%d", ceil(timeLeft)))
+				s.timer:SetText(FormatTime(ceil(timeLeft)))
 			end
 			if timeLeft <= WARN_TIME then
 				SetSegmentAlpha(id, pulse)
@@ -1076,15 +1325,21 @@ local function EndShield(id)
 	end
 end
 
--- Saved settings: position, timers, lock, style, icons, minimap button direction.
+-- Saved settings: [1-4] position, [5] timers, [6] lock, [7] style name, [8] icons, [9-10] minimap button direction,
+-- [11] scale, [12] height, [13] total number, [14] potions and items, [15] only in combat.
 local function Save()
 	ShieldsUpDB = ShieldsUpDB or {}
 	ShieldsUpDB[5] = showTimer
 	ShieldsUpDB[6] = locked
-	ShieldsUpDB[7] = styleIndex
+	ShieldsUpDB[7] = STYLES[styleIndex].name
 	ShieldsUpDB[8] = showIcons
 	ShieldsUpDB[9] = minimapX
 	ShieldsUpDB[10] = minimapY
+	ShieldsUpDB[11] = scalePct
+	ShieldsUpDB[12] = heightPx
+	ShieldsUpDB[13] = showNumber
+	ShieldsUpDB[14] = showItems
+	ShieldsUpDB[15] = combatOnly
 end
 
 bar:SetScript("OnDragStart", function()
@@ -1104,13 +1359,12 @@ bar:SetScript("OnDragStop", function()
 end)
 
 -- Settings window ------------------------------------------------------------------
+-- One tall screen: the bar style pictures on top, then Scale and Height, then the switches.
 
-local CARD_W = 186
-local CARD_H = 46
-local CARD_GAP = 8
-local COLUMNS = 3
-local WIN_W = 16 + COLUMNS * CARD_W + (COLUMNS - 1) * CARD_GAP + 16
 local ACCENT = { 0.31, 0.72, 0.94 }
+local TXT = { 0.9, 0.91, 0.94 }
+local DIM = { 0.6, 0.63, 0.7 }
+local LINE = { 0.17, 0.2, 0.25 }
 
 local function Solid(parent, layer, r, g, b, a)
 	local t = parent:CreateTexture(nil, layer)
@@ -1118,18 +1372,39 @@ local function Solid(parent, layer, r, g, b, a)
 	return t
 end
 
-local function Label(parent, size, r, g, b)
+local function Label(parent, size, c)
 	local f = parent:CreateFontString(nil, "OVERLAY")
 	f:SetFont(FONT, size)
-	f:SetTextColor(r, g, b)
+	f:SetTextColor(c[1], c[2], c[3])
 	return f
 end
 
+-- Frame of four textures around a frame, w pixels thick.
+local function Outline(parent, layer, c, w)
+	local t = {}
+	for k = 1, 4 do
+		t[k] = Solid(parent, layer, c[1], c[2], c[3])
+	end
+	t[1]:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+	t[1]:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
+	t[1]:SetHeight(w)
+	t[2]:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
+	t[2]:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
+	t[2]:SetHeight(w)
+	t[3]:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+	t[3]:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
+	t[3]:SetWidth(w)
+	t[4]:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
+	t[4]:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
+	t[4]:SetWidth(w)
+	return t
+end
+
 local win = CreateFrame("Frame", "ShieldsUpSettings", UIParent)
-win:SetWidth(WIN_W)
-win:SetHeight(64 + 4 * (CARD_H + 6) + 58)
+win:SetWidth(260)
+win:SetHeight(651)
 -- Near the top of the screen, so the bar (by default below the center) stays visible as a live preview.
-win:SetPoint("TOP", UIParent, "TOP", 0, -80)
+win:SetPoint("TOP", UIParent, "TOP", 0, -60)
 win:SetFrameStrata("DIALOG")
 win:SetMovable(true)
 win:EnableMouse(true)
@@ -1140,140 +1415,51 @@ win:Hide()
 -- Escape closes the window.
 table.insert(UISpecialFrames, "ShieldsUpSettings")
 
--- Background, 1 pixel border, header.
 local winBg = Solid(win, "BACKGROUND", 0.094, 0.11, 0.15, 0.97)
 winBg:SetAllPoints(win)
-local bTop = Solid(win, "BORDER", 0.17, 0.2, 0.25)
-bTop:SetPoint("TOPLEFT", win, "TOPLEFT", 0, 0)
-bTop:SetPoint("TOPRIGHT", win, "TOPRIGHT", 0, 0)
-bTop:SetHeight(1)
-local bBot = Solid(win, "BORDER", 0.17, 0.2, 0.25)
-bBot:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 0, 0)
-bBot:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", 0, 0)
-bBot:SetHeight(1)
-local bLeft = Solid(win, "BORDER", 0.17, 0.2, 0.25)
-bLeft:SetPoint("TOPLEFT", win, "TOPLEFT", 0, 0)
-bLeft:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 0, 0)
-bLeft:SetWidth(1)
-local bRight = Solid(win, "BORDER", 0.17, 0.2, 0.25)
-bRight:SetPoint("TOPRIGHT", win, "TOPRIGHT", 0, 0)
-bRight:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", 0, 0)
-bRight:SetWidth(1)
+Outline(win, "BORDER", LINE, 1)
 local header = Solid(win, "BORDER", 0.067, 0.078, 0.11)
 header:SetPoint("TOPLEFT", win, "TOPLEFT", 1, -1)
 header:SetPoint("TOPRIGHT", win, "TOPRIGHT", -1, -1)
-header:SetHeight(35)
-
-local title = Label(win, 16, 1, 1, 1)
-title:SetPoint("LEFT", win, "TOPLEFT", 16, -18)
+header:SetHeight(36)
+local title = Label(win, 16, { 1, 1, 1 })
+title:SetPoint("LEFT", win, "TOPLEFT", 16, -19)
 title:SetText("ShieldsUp")
-local subtitle = Label(win, 13, 0.6, 0.63, 0.7)
-subtitle:SetPoint("LEFT", title, "RIGHT", 8, -1)
-subtitle:SetText("settings")
 
 -- Close button (X).
 local close = CreateFrame("Button", nil, win)
 close:SetWidth(24)
 close:SetHeight(24)
-close:SetPoint("TOPRIGHT", win, "TOPRIGHT", -8, -6)
-local closeText = Label(close, 15, 0.75, 0.77, 0.82)
+close:SetPoint("RIGHT", win, "TOPRIGHT", -8, -19)
+local closeText = Label(close, 15, { 0.75, 0.77, 0.82 })
 closeText:SetPoint("CENTER", close, "CENTER", 0, 0)
 closeText:SetText("X")
 close:SetScript("OnEnter", function() closeText:SetTextColor(1, 1, 1) end)
 close:SetScript("OnLeave", function() closeText:SetTextColor(0.75, 0.77, 0.82) end)
 close:SetScript("OnClick", function() win:Hide() end)
 
-local section = Label(win, 13, 0.85, 0.87, 0.9)
-section:SetPoint("TOPLEFT", win, "TOPLEFT", 16, -46)
-section:SetText("Bar style")
-
--- Style cards: a picture of the style and its name. Click = use that style now.
-local cards = {}
-
--- The chosen card gets a 2 pixel accent border (its own textures, drawn on top of the card).
-local function MarkSelected()
-	for i = 1, table.getn(cards) do
-		for k = 1, 4 do
-			if i == styleIndex then
-				cards[i].border[k]:Show()
-			else
-				cards[i].border[k]:Hide()
-			end
-		end
-		if i == styleIndex then
-			cards[i].name:SetTextColor(1, 1, 1)
-		else
-			cards[i].name:SetTextColor(0.75, 0.77, 0.82)
-		end
-	end
-end
-
-for i = 1, table.getn(STYLES) do
-	local c = CreateFrame("Button", nil, win)
-	c:SetWidth(CARD_W)
-	c:SetHeight(CARD_H)
-	local col = math.mod(i - 1, COLUMNS)
-	local row = floor((i - 1) / COLUMNS)
-	c:SetPoint("TOPLEFT", win, "TOPLEFT", 16 + col * (CARD_W + CARD_GAP), -(64 + row * (CARD_H + 6)))
-	c.bg = Solid(c, "BACKGROUND", 0.118, 0.137, 0.188)
-	c.bg:SetAllPoints(c)
-	local pic = c:CreateTexture(nil, "ARTWORK")
-	pic:SetTexture(PATH .. "style" .. i)
-	pic:SetWidth(176)
-	pic:SetHeight(22)
-	pic:SetPoint("TOP", c, "TOP", 0, -5)
-	c.name = Label(c, 11, 0.75, 0.77, 0.82)
-	c.name:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -31)
-	c.border = {}
-	for k = 1, 4 do
-		c.border[k] = Solid(c, "OVERLAY", ACCENT[1], ACCENT[2], ACCENT[3])
-	end
-	c.border[1]:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 0)
-	c.border[1]:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, 0)
-	c.border[1]:SetHeight(2)
-	c.border[2]:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 0, 0)
-	c.border[2]:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, 0)
-	c.border[2]:SetHeight(2)
-	c.border[3]:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 0)
-	c.border[3]:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 0, 0)
-	c.border[3]:SetWidth(2)
-	c.border[4]:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, 0)
-	c.border[4]:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, 0)
-	c.border[4]:SetWidth(2)
-	c.name:SetText(i .. "  " .. STYLES[i].name)
-	c.index = i
-	c:SetScript("OnEnter", function() this.bg:SetTexture(0.15, 0.17, 0.23) end)
-	c:SetScript("OnLeave", function() this.bg:SetTexture(0.118, 0.137, 0.188) end)
-	c:SetScript("OnClick", function()
-		styleIndex = this.index
-		style = STYLES[styleIndex]
-		Save()
-		ApplyStyle()
-		MarkSelected()
-	end)
-	cards[i] = c
-end
-
-local line = Solid(win, "ARTWORK", 0.17, 0.2, 0.25)
-line:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 16, 52)
-line:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -16, 52)
-line:SetHeight(1)
-
--- On/off switches.
+-- Every control has a Refresh that shows the current setting; all are refreshed when the window opens.
 local switches = {}
 
-local function Switch(x, label, get, set)
+local function RefreshAll()
+	for i = 1, table.getn(switches) do
+		switches[i].Refresh()
+	end
+end
+
+-- On/off switch with its label on the right.
+local function Switch(x, y, label, get, set)
 	local b = CreateFrame("Button", nil, win)
 	b:SetHeight(20)
-	b:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", x, 18)
+	b:SetWidth(190)
+	b:SetPoint("TOPLEFT", win, "TOPLEFT", x, y)
 	b.knob = b:CreateTexture(nil, "ARTWORK")
-	b.knob:SetWidth(32)
-	b.knob:SetHeight(16)
+	b.knob:SetWidth(28)
+	b.knob:SetHeight(14)
 	b.knob:SetPoint("LEFT", b, "LEFT", 0, 0)
-	b.label = Label(b, 13, 0.9, 0.91, 0.94)
+	b.label = Label(b, 12, TXT)
 	b.label:SetPoint("LEFT", b.knob, "RIGHT", 8, 0)
 	b.label:SetText(label)
-	b:SetWidth(32 + 8 + b.label:GetStringWidth())
 	b.get = get
 	b.set = set
 	b.Refresh = function()
@@ -1292,7 +1478,176 @@ local function Switch(x, label, get, set)
 	return b
 end
 
-Switch(16, "Lock bar in place",
+-- Slider: label and value above a track with a filled part and a knob.
+-- Press anywhere on it and drag; the value follows the cursor in whole steps.
+local function Slider(x, y, label, minV, maxV, unit, get, set)
+	local w = 236
+	local l = Label(win, 12, TXT)
+	l:SetPoint("TOPLEFT", win, "TOPLEFT", x, y - 3)
+	l:SetText(label)
+	local v = Label(win, 12, DIM)
+	v:SetPoint("TOPRIGHT", win, "TOPLEFT", x + w, y - 3)
+	local s = CreateFrame("Button", nil, win)
+	s:SetWidth(w)
+	s:SetHeight(14)
+	s:SetPoint("TOPLEFT", win, "TOPLEFT", x, y - 20)
+	local track = Solid(s, "BACKGROUND", 0.2, 0.23, 0.3)
+	track:SetPoint("LEFT", s, "LEFT", 0, 0)
+	track:SetPoint("RIGHT", s, "RIGHT", 0, 0)
+	track:SetHeight(4)
+	local fill = Solid(s, "BORDER", ACCENT[1], ACCENT[2], ACCENT[3])
+	fill:SetPoint("LEFT", s, "LEFT", 0, 0)
+	fill:SetHeight(4)
+	local knob = Solid(s, "ARTWORK", 1, 1, 1)
+	knob:SetWidth(8)
+	knob:SetHeight(14)
+	s.Refresh = function()
+		local f = (get() - minV) / (maxV - minV)
+		fill:SetWidth(w * f + 0.01)
+		knob:ClearAllPoints()
+		knob:SetPoint("CENTER", s, "LEFT", w * f, 0)
+		v:SetText(get() .. unit)
+	end
+	local function Follow()
+		local cx = GetCursorPosition()
+		local f = (cx / s:GetEffectiveScale() - s:GetLeft()) / w
+		if f < 0 then
+			f = 0
+		elseif f > 1 then
+			f = 1
+		end
+		local value = minV + floor((maxV - minV) * f + 0.5)
+		if value ~= get() then
+			set(value)
+			s.Refresh()
+		end
+	end
+	s:SetScript("OnMouseDown", function()
+		this:SetScript("OnUpdate", Follow)
+	end)
+	s:SetScript("OnMouseUp", function()
+		this:SetScript("OnUpdate", nil)
+		Save()
+	end)
+	table.insert(switches, s)
+	return s
+end
+
+-- Plain button.
+local function Button(x, y, w, text, onClick)
+	local b = CreateFrame("Button", nil, win)
+	b:SetWidth(w)
+	b:SetHeight(24)
+	b:SetPoint("TOPLEFT", win, "TOPLEFT", x, y)
+	local bg2 = Solid(b, "BACKGROUND", 0.15, 0.17, 0.23)
+	bg2:SetAllPoints(b)
+	Outline(b, "BORDER", { 0.3, 0.33, 0.4 }, 1)
+	local t = Label(b, 12, { 1, 1, 1 })
+	t:SetPoint("CENTER", b, "CENTER", 0, 0)
+	t:SetText(text)
+	b:SetScript("OnEnter", function() bg2:SetTexture(0.2, 0.23, 0.3) end)
+	b:SetScript("OnLeave", function() bg2:SetTexture(0.15, 0.17, 0.23) end)
+	b:SetScript("OnClick", onClick)
+	return b
+end
+
+-- Style cards: only a picture of the style, all cards the same size. Click = use that style now.
+-- The chosen card has a blue frame.
+for i = 1, table.getn(STYLES) do
+	local c = CreateFrame("Button", nil, win)
+	c:SetWidth(236)
+	c:SetHeight(48)
+	c:SetPoint("TOPLEFT", win, "TOPLEFT", 12, -48 - (i - 1) * 49)
+	if i > 1 then
+		local d = Solid(win, "ARTWORK", LINE[1], LINE[2], LINE[3])
+		d:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 1)
+		d:SetWidth(236)
+		d:SetHeight(1)
+	end
+	local pic = c:CreateTexture(nil, "BACKGROUND")
+	pic:SetTexture(PATH .. "pick" .. i)
+	pic:SetTexCoord(0, 472 / 512, 0, 96 / 128)
+	pic:SetAllPoints(c)
+	c.border = Outline(c, "OVERLAY", ACCENT, 2)
+	c.index = i
+	c:SetScript("OnClick", function()
+		SetStyle(this.index)
+		Save()
+		ApplyStyle()
+		RefreshAll()
+	end)
+	c.Refresh = function()
+		for k = 1, 4 do
+			if styleIndex == c.index then
+				c.border[k]:Show()
+			else
+				c.border[k]:Hide()
+			end
+		end
+	end
+	table.insert(switches, c)
+end
+
+local function Rule(y)
+	local l = Solid(win, "ARTWORK", LINE[1], LINE[2], LINE[3])
+	l:SetPoint("TOPLEFT", win, "TOPLEFT", 12, y)
+	l:SetPoint("TOPRIGHT", win, "TOPRIGHT", -12, y)
+	l:SetHeight(1)
+end
+
+Rule(-349)
+Slider(12, -359, "Scale", 50, 200, "%",
+	function() return scalePct end,
+	function(v)
+		-- The bar keeps its place on the screen: its left top corner is moved for the new scale.
+		local x = bar:GetLeft() * scalePct / v
+		local y = bar:GetTop() * scalePct / v
+		scalePct = v
+		bar:SetScale(scalePct / 100)
+		bar:ClearAllPoints()
+		bar:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
+		ShieldsUpDB = ShieldsUpDB or {}
+		ShieldsUpDB[1] = "TOPLEFT"
+		ShieldsUpDB[2] = "BOTTOMLEFT"
+		ShieldsUpDB[3] = x
+		ShieldsUpDB[4] = y
+	end)
+Slider(12, -399, "Height", 4, 30, " px",
+	function() return heightPx end,
+	function(v)
+		heightPx = v
+		SetStyle(styleIndex)
+		ApplyStyle()
+	end)
+
+Rule(-443)
+Switch(12, -453, "Total number",
+	function() return showNumber end,
+	function(v)
+		showNumber = v
+		Update()
+	end)
+Switch(12, -477, "Timers",
+	function() return showTimer end,
+	function(v)
+		showTimer = v
+		Update()
+	end)
+Switch(12, -501, "Icons",
+	function() return showIcons end,
+	function(v)
+		showIcons = v
+		Update()
+	end)
+Switch(12, -525, "Potions and items",
+	function() return showItems end,
+	function(v)
+		showItems = v
+		Update()
+	end)
+
+Rule(-553)
+Switch(12, -563, "Lock in place",
 	function() return locked end,
 	function(v)
 		locked = v
@@ -1302,49 +1657,31 @@ Switch(16, "Lock bar in place",
 		end
 		Update()
 	end)
-Switch(196, "Show timers",
-	function() return showTimer end,
+Switch(12, -587, "Only in combat",
+	function() return combatOnly end,
 	function(v)
-		showTimer = v
+		combatOnly = v
 		Update()
 	end)
-Switch(346, "Show icons",
-	function() return showIcons end,
-	function(v)
-		showIcons = v
-		Update()
-	end)
-
--- Close button.
-local done = CreateFrame("Button", nil, win)
-done:SetWidth(100)
-done:SetHeight(28)
-done:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -16, 14)
-done.bg = Solid(done, "BACKGROUND", 0.15, 0.17, 0.23)
-done.bg:SetAllPoints(done)
-local doneEdge = Solid(done, "BORDER", 0.3, 0.33, 0.4)
-doneEdge:SetPoint("TOPLEFT", done, "TOPLEFT", 0, 0)
-doneEdge:SetPoint("BOTTOMRIGHT", done, "BOTTOMRIGHT", 0, 0)
-local doneInner = Solid(done, "ARTWORK", 0.15, 0.17, 0.23)
-doneInner:SetPoint("TOPLEFT", done, "TOPLEFT", 1, -1)
-doneInner:SetPoint("BOTTOMRIGHT", done, "BOTTOMRIGHT", -1, 1)
-local doneText = Label(done, 13, 1, 1, 1)
-doneText:SetPoint("CENTER", done, "CENTER", 0, 0)
-doneText:SetText("Close")
-done:SetScript("OnEnter", function() doneInner:SetTexture(0.2, 0.23, 0.3) end)
-done:SetScript("OnLeave", function() doneInner:SetTexture(0.15, 0.17, 0.23) end)
-done:SetScript("OnClick", function() win:Hide() end)
+Button(12, -615, 236, "Reset position", function()
+	bar:ClearAllPoints()
+	bar:SetPoint("CENTER", UIParent, "CENTER", 0, -150)
+	ShieldsUpDB = ShieldsUpDB or {}
+	ShieldsUpDB[1] = nil
+	ShieldsUpDB[2] = nil
+	ShieldsUpDB[3] = nil
+	ShieldsUpDB[4] = nil
+end)
 
 -- While the window is open the bar shows example shields when no shield is up.
 win:SetScript("OnShow", function()
-	MarkSelected()
-	for i = 1, table.getn(switches) do
-		switches[i].Refresh()
-	end
+	RefreshAll()
 	StartDemo()
+	Update()
 end)
 win:SetScript("OnHide", function()
 	StopDemo()
+	Update()
 end)
 
 -- Minimap button: click opens or closes the settings, drag moves it around the minimap.
@@ -1419,6 +1756,9 @@ end)
 -- Events ------------------------------------------------------------------------------
 
 bar:RegisterEvent("VARIABLES_LOADED")
+-- entering and leaving combat (for "Only in combat")
+bar:RegisterEvent("PLAYER_REGEN_DISABLED")
+bar:RegisterEvent("PLAYER_REGEN_ENABLED")
 -- nampower events:
 -- buffs on you (arg3 = spell id, arg5 = caster level, arg6 = aura slot),
 -- a buff on you renewed (arg1 = aura slot, arg2 = new duration in ms, arg4 = spell id),
@@ -1439,7 +1779,7 @@ bar:RegisterEvent("CHAT_MSG_COMBAT_PARTY_HITS")
 
 bar:SetScript("OnEvent", function()
 	if event == "VARIABLES_LOADED" then
-		DEFAULT_CHAT_FRAME:AddMessage("ShieldsUp: settings on the minimap button, /su l lock, /su t timer")
+		DEFAULT_CHAT_FRAME:AddMessage("ShieldsUp: settings on the minimap button or /su, /su l lock, /su t timers")
 		-- nampower 4.5.0 and later sends melee hits to addons that register AUTO_ATTACK_OTHER,
 		-- so ShieldsUp leaves nampower's settings (NP_EnableAutoAttackEvents) alone.
 		if ShieldsUpDB then
@@ -1453,8 +1793,11 @@ bar:SetScript("OnEvent", function()
 			if ShieldsUpDB[6] ~= nil then
 				locked = ShieldsUpDB[6]
 			end
-			if ShieldsUpDB[7] and STYLES[ShieldsUpDB[7]] then
-				styleIndex = ShieldsUpDB[7]
+			-- The style is saved by name; a style that was removed falls back to the first one.
+			for i = 1, table.getn(STYLES) do
+				if STYLES[i].name == ShieldsUpDB[7] then
+					styleIndex = i
+				end
 			end
 			if ShieldsUpDB[8] ~= nil then
 				showIcons = ShieldsUpDB[8]
@@ -1463,8 +1806,24 @@ bar:SetScript("OnEvent", function()
 				minimapX = ShieldsUpDB[9]
 				minimapY = ShieldsUpDB[10]
 			end
+			if ShieldsUpDB[11] then
+				scalePct = ShieldsUpDB[11]
+			end
+			if ShieldsUpDB[12] then
+				heightPx = ShieldsUpDB[12]
+			end
+			if ShieldsUpDB[13] ~= nil then
+				showNumber = ShieldsUpDB[13]
+			end
+			if ShieldsUpDB[14] ~= nil then
+				showItems = ShieldsUpDB[14]
+			end
+			if ShieldsUpDB[15] ~= nil then
+				combatOnly = ShieldsUpDB[15]
+			end
 		end
-		style = STYLES[styleIndex]
+		SetStyle(styleIndex)
+		bar:SetScale(scalePct / 100)
 		miniIcon:SetTexture(GetSpellIconTexture(GetSpellRecField(11426, "spellIconID")))
 		PlaceMinimapButton()
 		bar:EnableMouse(not locked)
@@ -1472,6 +1831,12 @@ bar:SetScript("OnEvent", function()
 			bar:Show()
 		end
 		ApplyStyle()
+	elseif event == "PLAYER_REGEN_DISABLED" then
+		inCombat = true
+		Update()
+	elseif event == "PLAYER_REGEN_ENABLED" then
+		inCombat = false
+		Update()
 	elseif event == "BUFF_ADDED_SELF" then
 		-- arg7 = 0: newly added (2 is a stack change).
 		if arg7 == 0 then
