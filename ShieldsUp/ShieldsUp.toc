@@ -1,0 +1,5 @@
+## Interface: 11200
+## Title: ShieldsUp
+## Notes: Shows the absorb amount of every absorb shield on you on one bar.
+## SavedVariables: ShieldsUpDB
+ShieldsUp.lua

@@ -1,0 +1,55 @@
+ShieldsUp - install guide
+=========================
+
+ShieldsUp shows how much absorb is left on every absorb shield on you
+(mage, priest and warlock shields, Spellstones, protection potions and
+items) on one small bar. It needs nampower to work. Nampower is a DLL,
+and a DLL needs a loader (VanillaFixes) to run.
+
+"WoW folder" below means the folder that holds WoW.exe.
+
+
+1. Install VanillaFixes (the DLL loader)
+   - Go to https://github.com/hannesmann/vanillafixes/releases
+   - Download the latest release zip.
+   - Put VanillaFixes.exe and VfPatcher.dll from that zip in your WoW folder.
+
+2. Install nampower (version 4.5.0 or newer)
+   - Put nampower.dll (included here) in your WoW folder.
+     Newer versions: https://github.com/Emyrk/nampower/releases
+   - In your WoW folder, open dlls.txt (create it if it is not there)
+     and add this line:
+         nampower.dll
+   - Optional: nampower's own settings window, NampowerSettings
+     (included here). Copy the NampowerSettings folder to:
+         <WoW folder>\Interface\AddOns\NampowerSettings
+     In game, right-click its minimap button to open it.
+     ShieldsUp does not change any nampower setting, so the two
+     do not get in each other's way.
+
+3. Install ShieldsUp
+   - Copy the ShieldsUp folder (included here) to:
+         <WoW folder>\Interface\AddOns\ShieldsUp
+   - The result must be <WoW folder>\Interface\AddOns\ShieldsUp\ShieldsUp.toc
+
+4. Start the game
+   - Start the game with VanillaFixes.exe instead of WoW.exe.
+     VanillaFixes loads every DLL listed in dlls.txt, including nampower.
+
+
+Using ShieldsUp
+---------------
+   Settings window: click the ShieldsUp button on the minimap, or type /su.
+   There you pick one of 12 bar styles and switch "Lock bar in place",
+   "Show timers" and "Show icons" on or off. Drag the minimap button to
+   move it around the minimap.
+   /su l    lock or unlock the bar (unlocked: drag it with the left mouse button)
+   /su t    show or hide the seconds left on each shield
+
+
+License
+-------
+nampower.dll is made by namreeb and contributors and is shared under the
+license in nampower-LICENSE.txt.
+NampowerSettings is made by Emyrk; the original is at
+https://github.com/Emyrk/nampowersettings (included here unchanged).
