@@ -7,7 +7,7 @@ mage, priest and warlock shields, Spellstones, protection potions and items.
 Each shield gets its own colored part of the bar, with a timer, and the bar counts
 down as hits are absorbed.
 
-Installing takes about 3 minutes: see [Install](#install) below.
+**3-minute install:** [see below](#install).
 
 ### Bars for every class
 
@@ -25,58 +25,32 @@ Each class with its own shields, in the first four bar styles:
 
 ## Install
 
-Everything is in one download. It takes about 3 minutes.
+**1. Find.** Start WoW, press **Ctrl + Shift + Esc**, right-click **WoW**, click **Open file location**. That's your WoW folder. Close WoW.
 
-### 1. Find your WoW folder
+**2. Download.** Get **ShieldsUp-v16.zip** from [Releases](https://github.com/Smopraq/ShieldsUp/releases).
 
-1. Start WoW the way you always do.
-2. Press **Ctrl + Shift + Esc** to open Task Manager.
-3. Right-click **WoW** in the list and click **Open file location**.
-4. A folder opens. This is your WoW folder. Keep it open.
-5. Close WoW.
+**3. Unzip.** Right-click the zip, **Extract All**, **Browse** to your WoW folder, **Extract**, **Replace**.
 
-If WoW does not start, open File Explorer, search **This PC** for `WoW.exe`, right-click it and click **Open file location**.
+**4. Play.** Start the game with **VanillaFixes** in your WoW folder. Right-click it, **Send to**, **Desktop** for a shortcut.
 
-### 2. Download ShieldsUp
+**Done** when the ShieldsUp button shows on your minimap.
 
-Download **ShieldsUp-v16.zip** from the [Releases page](https://github.com/Smopraq/ShieldsUp/releases).
+### Good to know
 
-### 3. Unpack it into your WoW folder
+- **Twinstar Launcher?** Keep it for updates. Play with VanillaFixes.
+- **Antivirus warning?** Known false alarm. Click **More info**, **Run anyway**.
+- **Own dlls.txt?** Click **Skip** for it and add the line `nampower.dll`.
+- **WoW won't start?** Search **This PC** for `WoW.exe` to find the folder.
 
-1. Right-click **ShieldsUp-v16.zip** in your Downloads folder and click **Extract All**.
-2. Click **Browse**, select your WoW folder and click **Extract**.
-3. When Windows asks about existing files, click **Replace the files in the destination**.
+### In the zip
 
-### 4. Play
-
-1. In your WoW folder, right-click **VanillaFixes** and click **Send to**, then **Desktop (create shortcut)**.
-2. From now on, start the game with this new desktop icon.
-3. The first time, VanillaFixes says it loads nampower. Click **OK**.
-
-If you use the Twinstar Launcher, keep it for updates, but play with the VanillaFixes icon.
-
-If Windows or your antivirus warns about VanillaFixes, it is a known false alarm, see the [VanillaFixes page](https://github.com/hannesmann/vanillafixes/releases). Click **More info**, then **Run anyway**.
-
-### It worked if
-
-- the chat says `ShieldsUp: settings on the minimap button, /su l lock, /su t timer` when you log in,
-- a ShieldsUp button sits on your minimap,
-- the number on the bar goes down when you get hit with a shield up.
-
-### What's in the download
-
-The zip has the same layout as your WoW folder, so every file lands in the right place.
-
-| In the zip | What it is |
+| File | What it does |
 |---|---|
-| `VanillaFixes.exe`, `VfPatcher.dll` | VanillaFixes 1.5.3, starts WoW with nampower |
-| `nampower.dll` | nampower, tells ShieldsUp how much damage your shield absorbed |
-| `dlls.txt` | VanillaFixes' list of what to load, unchanged, already lists nampower |
-| `Interface\AddOns\ShieldsUp` | the ShieldsUp addon |
-| `Interface\AddOns\NampowerSettings` | optional settings window for nampower |
+| `VanillaFixes.exe`, `VfPatcher.dll` | starts WoW with nampower (VanillaFixes 1.5.3) |
+| `nampower.dll`, `dlls.txt` | tells ShieldsUp how much your shield absorbed |
+| `Interface\AddOns\ShieldsUp` | the addon |
+| `Interface\AddOns\NampowerSettings` | optional nampower settings |
 | `ShieldsUp licenses` | install guide and licenses |
-
-Already have your own `dlls.txt` for other mods such as SuperWoW? Click **Skip** for that file in step 3 and add a line `nampower.dll` to yours.
 
 ## Using ShieldsUp
 
