@@ -6,6 +6,7 @@
 
 local BAR_WIDTH = 100   -- width of the empty bar while it is unlocked
 local ABSORB_PER_PIXEL = 10 -- each shield's slot is 1 pixel wide per 10 absorb
+local MAX_SLOT_WIDTH = 110 -- no slot is wider than this (1100 absorb); bigger shields (potions, items) are drawn at this width
 local TEX_WIDTH = 128   -- diagonal gradient texture
 local TEX_HEIGHT = 16
 local PAT_WIDTH = 512   -- pattern textures (stripes, scanlines, blocks)
@@ -150,6 +151,8 @@ local slideFrom = {} -- spell id -> shown absorb left when the slide started
 local slideTime = {} -- spell id -> seconds into its slide
 local segs = {}      -- spell id -> textures of its segment
 local demo = {}      -- spell id -> true for the example shields shown while the settings window is open
+local demoOn = false -- true while the settings window is open
+local StartDemo      -- set further down; the ticker and EndShield call it when the last real shield is gone
 local showTimer = true
 local showIcons = true
 local showNumber = true
@@ -437,13 +440,11 @@ local function PaintSegment(id)
 	s.tier:SetTexture(Light(c))
 	Strength(s.tier, 0.9)
 	if st.marker == "under" then
-		-- Timer under the bar: line in the light color, white tick with a black edge on its sides.
+		-- Timer under the bar: line in the light color, solid black tick.
 		s.track:SetTexture(Light(c))
 		Strength(s.track, 0.8)
-		s.eTop:SetTexture(0, 0, 0)
-		Strength(s.eTop, 1)
-		s.tier:SetTexture(1, 1, 1)
-		Strength(s.tier, 1)
+		s.uTick:SetTexture(0, 0, 0)
+		Strength(s.uTick, 1)
 	end
 	s.tip:SetVertexColor(Light(c))
 	Strength(s.tip, 1)
@@ -509,6 +510,8 @@ local function MakeSegment(id)
 		s.eEnd = NewTexture(bar, "ARTWORK")
 		s.track = NewTexture(bar, "ARTWORK")
 		s.tier = NewTexture(bar, "ARTWORK")
+		-- Style 6 timer tick: on a layer above the timer line, so the line never covers it.
+		s.uTick = NewTexture(bar, "OVERLAY")
 		s.tip = NewTexture(bar, "ARTWORK")
 		s.tip:SetTexture(PATH .. "tip")
 		s.chev = NewTexture(bar, "ARTWORK")
@@ -517,7 +520,7 @@ local function MakeSegment(id)
 		s.tabI = NewTexture(bar, "OVERLAY")
 		s.icon = NewTexture(bar, "OVERLAY")
 		s.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-		s.all = { s.glow, s.base, s.empty, s.over, s.over2, s.eTop, s.eBot, s.eEnd, s.track, s.tier, s.tip, s.chev, s.tabB, s.tabI, s.icon }
+		s.all = { s.glow, s.base, s.empty, s.over, s.over2, s.eTop, s.eBot, s.eEnd, s.track, s.tier, s.uTick, s.tip, s.chev, s.tabB, s.tabI, s.icon }
 		-- Slot styles. On the bar: shadow, black slot background and black ring, neon glow (each its own layer).
 		s.halo = NewTexture(bar, "BACKGROUND")
 		s.halo:SetTexture(PATH .. "fade")
@@ -686,8 +689,8 @@ local function PlaceSlot(id, sx, w, fill)
 end
 
 -- Draws one slot: sx = left edge of the slot, w = slot width, fill = width of the colored part.
--- Timer under the bar: 2 pixel line, 3 pixels under the bar, and a white tick 2 wide and 4 high
--- where the time left ends, with 1 black pixel on its left and right.
+-- Timer under the bar: 2 pixel line, 3 pixels under the bar, and a solid black tick 4 wide and 4 high
+-- where the time left ends.
 local function PlaceUnder(id, sx, w, timeLeft)
 	local s = segs[id]
 	local h = style.h
@@ -700,8 +703,7 @@ local function PlaceUnder(id, sx, w, timeLeft)
 	end
 	local px = floor(sx + w * timeLeft / duration + 0.5)
 	Put(s.track, sx, -(h + 4), w, 2)
-	Put(s.eTop, px - 2, -(h + 3), 4, 4)
-	Put(s.tier, px - 1, -(h + 3), 2, 4)
+	Put(s.uTick, px - 2, -(h + 3), 4, 4)
 end
 
 local function PlaceSegment(id, sx, w, fill)
@@ -826,11 +828,14 @@ local function Update()
 			fill = shownFill[id]
 		elseif v and v > 0 then
 			w = active[id] / ABSORB_PER_PIXEL
+			if w > MAX_SLOT_WIDTH then
+				w = MAX_SLOT_WIDTH
+			end
 			fill = w * v / active[id]
 			-- Slot styles use whole pixels, so their 1 pixel outlines and gaps stay sharp.
 			if style.slot then
 				w = floor(w + 0.5)
-				fill = floor(v / ABSORB_PER_PIXEL + 0.5)
+				fill = floor(w * v / active[id] + 0.5)
 				if fill > w then
 					fill = w
 				end
@@ -849,6 +854,9 @@ local function Update()
 			HideSegment(s)
 			if active[id] and (showItems or CLASS_SHIELD[info[id].name]) then
 				w = active[id] / ABSORB_PER_PIXEL
+				if w > MAX_SLOT_WIDTH then
+					w = MAX_SLOT_WIDTH
+				end
 				if style.slot then
 					w = floor(w + 0.5)
 				end
@@ -1006,7 +1014,7 @@ end
 -- Ticker: a hidden frame whose OnUpdate only runs while it is shown,
 -- and it is shown only while at least one shield is up or fading out.
 -- It moves the markers, sets the timers, pulses and fades the segments.
-local ticker = CreateFrame("Frame", nil, bar)
+local ticker = CreateFrame("Frame", nil, UIParent)
 ticker:Hide()
 ticker:SetScript("OnUpdate", function()
 	pulseTime = pulseTime + arg1
@@ -1091,7 +1099,7 @@ ticker:SetScript("OnUpdate", function()
 						s.stripFill:Hide()
 					end
 				end
-				s.timer:SetText(FormatTime(ceil(timeLeft)))
+				s.timer:SetText(FormatTime(floor(timeLeft)))
 			end
 			if timeLeft <= WARN_TIME then
 				SetSegmentAlpha(id, pulse)
@@ -1105,6 +1113,9 @@ ticker:SetScript("OnUpdate", function()
 	end
 	if not any then
 		this:Hide()
+		if demoOn then
+			StartDemo()
+		end
 	end
 end)
 
@@ -1268,7 +1279,7 @@ local function StopDemo()
 	end
 end
 
-local function StartDemo()
+function StartDemo()
 	if table.getn(order) > 0 then
 		return
 	end
@@ -1322,6 +1333,9 @@ local function EndShield(id)
 	else
 		Clear(id)
 		Update()
+		if demoOn then
+			StartDemo()
+		end
 	end
 end
 
@@ -1401,8 +1415,8 @@ local function Outline(parent, layer, c, w)
 end
 
 local win = CreateFrame("Frame", "ShieldsUpSettings", UIParent)
-win:SetWidth(260)
-win:SetHeight(651)
+win:SetWidth(785)
+win:SetHeight(354)
 -- Near the top of the screen, so the bar (by default below the center) stays visible as a live preview.
 win:SetPoint("TOP", UIParent, "TOP", 0, -60)
 win:SetFrameStrata("DIALOG")
@@ -1481,7 +1495,7 @@ end
 -- Slider: label and value above a track with a filled part and a knob.
 -- Press anywhere on it and drag; the value follows the cursor in whole steps.
 local function Slider(x, y, label, minV, maxV, unit, get, set)
-	local w = 236
+	local w = 364
 	local l = Label(win, 12, TXT)
 	l:SetPoint("TOPLEFT", win, "TOPLEFT", x, y - 3)
 	l:SetText(label)
@@ -1555,18 +1569,18 @@ end
 -- The chosen card has a blue frame.
 for i = 1, table.getn(STYLES) do
 	local c = CreateFrame("Button", nil, win)
-	c:SetWidth(236)
-	c:SetHeight(48)
-	c:SetPoint("TOPLEFT", win, "TOPLEFT", 12, -48 - (i - 1) * 49)
-	if i > 1 then
+	c:SetWidth(380)
+	c:SetHeight(56)
+	c:SetPoint("TOPLEFT", win, "TOPLEFT", 12 + math.mod(i - 1, 2) * 381, -48 - floor((i - 1) / 2) * 57)
+	if i > 2 then
 		local d = Solid(win, "ARTWORK", LINE[1], LINE[2], LINE[3])
 		d:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 1)
-		d:SetWidth(236)
+		d:SetWidth(380)
 		d:SetHeight(1)
 	end
 	local pic = c:CreateTexture(nil, "BACKGROUND")
 	pic:SetTexture(PATH .. "pick" .. i)
-	pic:SetTexCoord(0, 472 / 512, 0, 96 / 128)
+	pic:SetTexCoord(0, 760 / 1024, 0, 112 / 128)
 	pic:SetAllPoints(c)
 	c.border = Outline(c, "OVERLAY", ACCENT, 2)
 	c.index = i
@@ -1588,6 +1602,12 @@ for i = 1, table.getn(STYLES) do
 	table.insert(switches, c)
 end
 
+-- Line between the two card columns.
+local cdiv = Solid(win, "ARTWORK", LINE[1], LINE[2], LINE[3])
+cdiv:SetPoint("TOPLEFT", win, "TOPLEFT", 392, -48)
+cdiv:SetWidth(1)
+cdiv:SetHeight(170)
+
 local function Rule(y)
 	local l = Solid(win, "ARTWORK", LINE[1], LINE[2], LINE[3])
 	l:SetPoint("TOPLEFT", win, "TOPLEFT", 12, y)
@@ -1595,8 +1615,8 @@ local function Rule(y)
 	l:SetHeight(1)
 end
 
-Rule(-349)
-Slider(12, -359, "Scale", 50, 200, "%",
+Rule(-228)
+Slider(12, -238, "Bar scale", 50, 200, "%",
 	function() return scalePct end,
 	function(v)
 		-- The bar keeps its place on the screen: its left top corner is moved for the new scale.
@@ -1612,7 +1632,7 @@ Slider(12, -359, "Scale", 50, 200, "%",
 		ShieldsUpDB[3] = x
 		ShieldsUpDB[4] = y
 	end)
-Slider(12, -399, "Height", 4, 30, " px",
+Slider(12, -278, "Bar height", 4, 30, " px",
 	function() return heightPx end,
 	function(v)
 		heightPx = v
@@ -1620,34 +1640,20 @@ Slider(12, -399, "Height", 4, 30, " px",
 		ApplyStyle()
 	end)
 
-Rule(-443)
-Switch(12, -453, "Total number",
-	function() return showNumber end,
-	function(v)
-		showNumber = v
-		Update()
-	end)
-Switch(12, -477, "Timers",
+Switch(409, -238, "Shield timers",
 	function() return showTimer end,
 	function(v)
 		showTimer = v
 		Update()
 	end)
-Switch(12, -501, "Icons",
-	function() return showIcons end,
-	function(v)
-		showIcons = v
-		Update()
-	end)
-Switch(12, -525, "Potions and items",
+Switch(409, -262, "Show items and consumables",
 	function() return showItems end,
 	function(v)
 		showItems = v
 		Update()
 	end)
 
-Rule(-553)
-Switch(12, -563, "Lock in place",
+Switch(409, -286, "Lock position",
 	function() return locked end,
 	function(v)
 		locked = v
@@ -1657,13 +1663,13 @@ Switch(12, -563, "Lock in place",
 		end
 		Update()
 	end)
-Switch(12, -587, "Only in combat",
+Switch(409, -310, "Hide out of combat",
 	function() return combatOnly end,
 	function(v)
 		combatOnly = v
 		Update()
 	end)
-Button(12, -615, 236, "Reset position", function()
+Button(12, -318, 364, "Reset bar position", function()
 	bar:ClearAllPoints()
 	bar:SetPoint("CENTER", UIParent, "CENTER", 0, -150)
 	ShieldsUpDB = ShieldsUpDB or {}
@@ -1675,11 +1681,13 @@ end)
 
 -- While the window is open the bar shows example shields when no shield is up.
 win:SetScript("OnShow", function()
+	demoOn = true
 	RefreshAll()
 	StartDemo()
 	Update()
 end)
 win:SetScript("OnHide", function()
+	demoOn = false
 	StopDemo()
 	Update()
 end)
@@ -1756,6 +1764,8 @@ end)
 -- Events ------------------------------------------------------------------------------
 
 bar:RegisterEvent("VARIABLES_LOADED")
+-- logging in, reloading and zoning (to pick up shields that are already on you)
+bar:RegisterEvent("PLAYER_ENTERING_WORLD")
 -- entering and leaving combat (for "Only in combat")
 bar:RegisterEvent("PLAYER_REGEN_DISABLED")
 bar:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -1779,7 +1789,7 @@ bar:RegisterEvent("CHAT_MSG_COMBAT_PARTY_HITS")
 
 bar:SetScript("OnEvent", function()
 	if event == "VARIABLES_LOADED" then
-		DEFAULT_CHAT_FRAME:AddMessage("ShieldsUp: settings on the minimap button or /su, /su l lock, /su t timers")
+		DEFAULT_CHAT_FRAME:AddMessage("ShieldsUp: /su to open up the menu")
 		-- nampower 4.5.0 and later sends melee hits to addons that register AUTO_ATTACK_OTHER,
 		-- so ShieldsUp leaves nampower's settings (NP_EnableAutoAttackEvents) alone.
 		if ShieldsUpDB then
@@ -1799,9 +1809,6 @@ bar:SetScript("OnEvent", function()
 					styleIndex = i
 				end
 			end
-			if ShieldsUpDB[16] ~= nil then
-				showIcons = ShieldsUpDB[16]
-			end
 			if ShieldsUpDB[9] then
 				minimapX = ShieldsUpDB[9]
 				minimapY = ShieldsUpDB[10]
@@ -1811,9 +1818,6 @@ bar:SetScript("OnEvent", function()
 			end
 			if ShieldsUpDB[12] then
 				heightPx = ShieldsUpDB[12]
-			end
-			if ShieldsUpDB[13] ~= nil then
-				showNumber = ShieldsUpDB[13]
 			end
 			if ShieldsUpDB[14] ~= nil then
 				showItems = ShieldsUpDB[14]
@@ -1831,6 +1835,17 @@ bar:SetScript("OnEvent", function()
 			bar:Show()
 		end
 		ApplyStyle()
+	elseif event == "PLAYER_ENTERING_WORLD" then
+		-- Shields already on you (after a login or /reload no "buff added" event comes for them).
+		-- nampower: GetPlayerAuraDuration(slot) gives spell id and time left; auraLevels gives the caster level.
+		-- Shields the bar already shows are left alone (this event also comes on every zone change).
+		local levels = GetUnitField("player", "auraLevels")
+		for slot = 0, 31 do
+			local id, remainingMs = GetPlayerAuraDuration(slot)
+			if id and id > 0 and not active[id] and ReadShield(id) then
+				StartShield(id, levels[slot + 1], remainingMs)
+			end
+		end
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		inCombat = true
 		Update()
