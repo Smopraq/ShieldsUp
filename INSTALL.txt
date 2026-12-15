@@ -3,13 +3,15 @@ ShieldsUp - install
 
 1. DOWNLOAD  ShieldsUp-v16.zip from https://github.com/Smopraq/ShieldsUp/releases
 
-2. FIND      your WoW folder: start WoW, press Ctrl + Shift + Esc,
-             right-click WoW, click "Open file location". Close WoW.
+2. UNZIP     the zip into your WoW folder (the one with WoW.exe).
+             Click "Replace" if asked.
 
-3. UNZIP     the zip into that folder. Click "Replace" if asked.
-
-4. PLAY      by double-clicking VanillaFixes.exe in that folder,
+3. START     the game with VanillaFixes.exe from now on,
              not WoW.exe or the launcher.
+             Otherwise ShieldsUp will not work.
+
+4. CLICK OK  when a box asks to load nampower.dll.
+             It only asks the first time.
 
 You'll know it worked when the ShieldsUp button is on your minimap.
 
@@ -19,7 +21,7 @@ Problems?
       Click "More info", then "Run anyway".
    You already have your own dlls.txt: click "Skip" for it,
       then add the line nampower.dll to yours.
-   Can't find the folder: search This PC in File Explorer for WoW.exe.
+   Can't find your WoW folder? Search This PC for WoW.exe.
 
 
 Commands
