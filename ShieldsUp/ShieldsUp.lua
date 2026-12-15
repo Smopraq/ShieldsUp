@@ -151,7 +151,7 @@ local slideTime = {} -- spell id -> seconds into its slide
 local segs = {}      -- spell id -> textures of its segment
 local demo = {}      -- spell id -> true for the example shields shown while the settings window is open
 local showTimer = true
-local showIcons = false
+local showIcons = true
 local showNumber = true
 local showItems = true   -- shields from potions and items
 local combatOnly = false
@@ -1326,13 +1326,13 @@ local function EndShield(id)
 end
 
 -- Saved settings: [1-4] position, [5] timers, [6] lock, [7] style name, [8] icons, [9-10] minimap button direction,
--- [11] scale, [12] height, [13] total number, [14] potions and items, [15] only in combat.
+-- [11] scale, [12] height, [13] total number, [14] potions and items, [15] only in combat, [16] icons (since v21b; [8] is no longer read).
 local function Save()
 	ShieldsUpDB = ShieldsUpDB or {}
 	ShieldsUpDB[5] = showTimer
 	ShieldsUpDB[6] = locked
 	ShieldsUpDB[7] = STYLES[styleIndex].name
-	ShieldsUpDB[8] = showIcons
+	ShieldsUpDB[16] = showIcons
 	ShieldsUpDB[9] = minimapX
 	ShieldsUpDB[10] = minimapY
 	ShieldsUpDB[11] = scalePct
@@ -1799,8 +1799,8 @@ bar:SetScript("OnEvent", function()
 					styleIndex = i
 				end
 			end
-			if ShieldsUpDB[8] ~= nil then
-				showIcons = ShieldsUpDB[8]
+			if ShieldsUpDB[16] ~= nil then
+				showIcons = ShieldsUpDB[16]
 			end
 			if ShieldsUpDB[9] then
 				minimapX = ShieldsUpDB[9]
