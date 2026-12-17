@@ -1,12 +1,14 @@
--- ShieldsUp: shows the absorb amount of every absorb shield on you on one bar.
+-- ShieldsUp: shows the absorb amount of every absorb shield on you, one bar per shield, stacked.
 -- Written for the 1.12.1 client (Lua 5.0).
 -- Requires nampower (github.com/Emyrk/nampower): it tells which shields you gain and lose,
 -- gives the shields' spell data and icons, and the absorbed amounts.
 -- Settings: click the ShieldsUp button on the minimap or type /su, or /su l (lock) and /su t (timers).
 
 local BAR_WIDTH = 100   -- width of the empty bar while it is unlocked
-local ABSORB_PER_PIXEL = 10 -- each shield's slot is 1 pixel wide per 10 absorb
-local MAX_SLOT_WIDTH = 110 -- no slot is wider than this (1100 absorb); bigger shields (potions, items) are drawn at this width
+local ROW_WIDTH = 150   -- every shield's bar is this long
+local ROW_GAP = 8       -- clear pixels between one bar (with its timer) and the next
+local TIMER_ROOM = 38   -- slot styles: the timer line ends this far before the bar's end; the seconds sit in that room
+local NAME_SIZE = 8     -- the shield's name inside its bar
 local TEX_WIDTH = 128   -- diagonal gradient texture
 local TEX_HEIGHT = 16
 local PAT_WIDTH = 512   -- pattern textures (stripes, scanlines, blocks)
@@ -85,7 +87,8 @@ local ICON_MIN = 10      -- icons on the bar are at least this many pixels high
 -- pieces: frame parts around the bar. number/timer: position, size and color of the total and the seconds.
 -- marker: "line" (moving line), "under" (tick on a line under the slot), "tier" (separate timer line under the bar).
 -- markColor/markGlow: marker color instead of the shield's own, and whether the glow is drawn.
--- gap: pixels between slots. padL: extra room left of the bar before the total number.
+-- gap: pixels between slots. padL: extra room left of the bar before the absorb number.
+-- rowAbove/rowBelow: pixels the style draws above and below a bar (timer, seconds, glow), kept clear of the next bar.
 local WHITE = { 1, 1, 1 }
 
 -- Frame parts: { layer, texture or nil, r, g, b, a, point, barPoint, x, y, point2, barPoint2, x2, y2, height, width, texcoords }
@@ -104,34 +107,34 @@ local STYLES = {
 	{ -- Floating glow: diagonal gradient, soft shadow under the bar
 		name = "Floating glow", pic = "card_glow", slot = true, fill = "grad", empty = "solid", emptyAlpha = 0.45,
 		edge = { 30 / 255, 30 / 255, 30 / 255 }, halo = true, pieces = {}, padL = 2,
-		number = { "left", 20, 1, 1, 1 }, timer = { "strip", 10, 1, 1, 1 }, gap = SLOT_GAP,
+		number = { "left", 20, 1, 1, 1 }, timer = { "strip", 10, 1, 1, 1 }, gap = SLOT_GAP, rowAbove = 11, rowBelow = 4,
 	},
 	{ -- Neon: bright flat fill with a glow and a white line, outlined in the shield's color
 		name = "Neon", pic = "card_neon", slot = true, fill = "neon", empty = "solid", emptyAlpha = 0.35,
 		edge = "light", vivid = true, pieces = {}, padL = 2,
-		number = { "left", 20, 1, 1, 1 }, timer = { "strip", 10, "light" }, gap = SLOT_GAP,
+		number = { "left", 20, 1, 1, 1 }, timer = { "strip", 10, "light" }, gap = SLOT_GAP, rowAbove = 11, rowBelow = 2,
 	},
 	{ -- Armor blocks: light blocks over the dark color
 		name = "Armor blocks", pic = "card_armor", slot = true, fill = "blocks", empty = "blocks", emptyAlpha = 0.7,
 		edge = { 60 / 255, 60 / 255, 60 / 255 }, pieces = {}, padL = 2,
-		number = { "left", 20, 1, 1, 1 }, timer = { "strip", 10, 1, 1, 1 }, gap = SLOT_GAP,
+		number = { "left", 20, 1, 1, 1 }, timer = { "strip", 10, 1, 1, 1 }, gap = SLOT_GAP, rowAbove = 11, rowBelow = 1,
 	},
 	-- The v19 styles, kept next to the new ones (L, 2026-12-15).
 	{ -- Floating glow: soft fade, numbers on top
 		name = "Floating glow classic", pic = "style9", h = 6, fill = "grad", empty = "solid", emptyAlpha = 0.3,
-		pieces = { { "bg", "fade", 1, 1, 1, 1, "TOPLEFT", "TOPLEFT", -30, 14, "BOTTOMRIGHT", "BOTTOMRIGHT", 30, -10 } }, padL = 0,
-		number = { "aboveCenter", 12, 1, 1, 1 }, timer = { "below", 10, 0.8, 0.8, 0.8 },
-		marker = "line", markColor = WHITE, markGlow = false, markExtra = 2, gap = 0,
+		pieces = { { "bg", "fade", 1, 1, 1, 1, "TOPLEFT", "TOPLEFT", -30, 14, "BOTTOMRIGHT", "BOTTOMRIGHT", 30, -10 } }, padL = 2,
+		number = { "left", 14, 1, 1, 1 }, timer = { "below", 10, 0.8, 0.8, 0.8 },
+		marker = "line", markColor = WHITE, markGlow = false, markExtra = 2, gap = 0, rowAbove = 2, rowBelow = 13,
 	},
 	{ -- Neon: glowing lines, seconds above
 		name = "Neon classic", pic = "style3", h = 4, fill = "neon", empty = "outline", pieces = {}, padL = 2,
 		number = { "left", 14, 1, 1, 1 }, timer = { "above", 10, "light" },
-		marker = "line", markColor = WHITE, markExtra = 6, gap = 6,
+		marker = "line", markColor = WHITE, markExtra = 6, gap = 6, rowAbove = 13, rowBelow = 6,
 	},
 	{ -- Armor blocks: one block per 60 absorb, timer underline
 		name = "Armor blocks classic", pic = "style4", h = 10, fill = "blocks", empty = "blocks", pieces = {}, padL = 2,
 		number = { "left", 14, 1, 1, 1 }, timer = { "above", 10, 1, 1, 1 },
-		marker = "under", gap = 8,
+		marker = "under", gap = 8, rowAbove = 13, rowBelow = 7,
 	},
 }
 
@@ -184,6 +187,18 @@ local CLASS_SHIELD = {
 	["Ice Barrier"] = true, ["Mana Shield"] = true, ["Fire Ward"] = true, ["Frost Ward"] = true,
 	["Power Word: Shield"] = true, ["Shadow Ward"] = true, ["Sacrifice"] = true,
 }
+
+-- Order of the bars, top to bottom: 1 shields, 2 wards, 3 consumables (potions and items).
+local WARD = { ["Fire Ward"] = true, ["Frost Ward"] = true, ["Shadow Ward"] = true }
+local function Category(id)
+	local name = info[id].name
+	if WARD[name] then
+		return 2
+	elseif CLASS_SHIELD[name] then
+		return 1
+	end
+	return 3
+end
 
 -- Seconds as "45", or "1:30" from one minute up.
 local function FormatTime(t)
@@ -286,10 +301,8 @@ lineFrame:SetAllPoints(bar)
 local timerFrame = CreateFrame("Frame", nil, lineFrame)
 timerFrame:SetAllPoints(bar)
 
-local text = timerFrame:CreateFontString(nil, "OVERLAY")
 
--- Frame parts of the current style, kept to be used again by the next style.
-local pieces = { bg = {}, top = {}, edge = {} }
+-- Where each kind of frame part is drawn: "bg" under the segments, "top" over them, "edge" outside the bar.
 local PIECE_PARENT = { bg = { bar, "BACKGROUND" }, top = { lineFrame, "ARTWORK" }, edge = { bar, "OVERLAY" } }
 
 local function Light(c)
@@ -300,10 +313,14 @@ local function Dark(c)
 	return c[1] / 255, c[2] / 255, c[3] / 255
 end
 
--- Places a texture at x, y from the top left of the bar (y up is positive) and shows it.
+-- Top of the shield bar being drawn, from the top of the whole frame (0 or below).
+local rowY = 0
+local shownY = {}    -- spell id -> top of its bar
+
+-- Places a texture at x, y from the top left of the shield bar being drawn (y up is positive) and shows it.
 local function Put(tex, x, y, w, h)
 	tex:ClearAllPoints()
-	tex:SetPoint("TOPLEFT", bar, "TOPLEFT", x, y)
+	tex:SetPoint("TOPLEFT", bar, "TOPLEFT", x, y + rowY)
 	tex:SetWidth(w)
 	tex:SetHeight(h)
 	tex:Show()
@@ -329,6 +346,16 @@ local function PaintSegment(id)
 		s.alpha[tex] = a
 		tex:SetAlpha(a)
 	end
+	-- Name inside the bar, the black block behind it (striped styles only), absorb number left of the bar.
+	s.name:SetFont(FONT, NAME_SIZE, FONT_FLAGS)
+	s.name:SetTextColor(1, 1, 1)
+	s.name:SetText(info[id].name)
+	Strength(s.name, 1)
+	s.nameBlock:SetTexture(0, 0, 0)
+	Strength(s.nameBlock, 1)
+	s.number:SetFont(FONT, st.number[2], FONT_FLAGS)
+	s.number:SetTextColor(st.number[3], st.number[4], st.number[5])
+	Strength(s.number, 1)
 	if st.slot then
 		if st.vivid and VIVID[info[id].name] then
 			c = VIVID[info[id].name]
@@ -491,6 +518,11 @@ local function HideSegment(s)
 		s.marks[k].tex:Hide()
 	end
 	s.timer:Hide()
+	s.name:Hide()
+	s.number:Hide()
+	for i = 1, table.getn(s.pieces) do
+		s.pieces[i]:Hide()
+	end
 end
 
 -- Gives a shield its segment textures in its own colors.
@@ -570,6 +602,11 @@ local function MakeSegment(id)
 			s.marks[offset + 4] = { tex = mark, offset = offset, strength = strength }
 		end
 		s.timer = timerFrame:CreateFontString(nil, "OVERLAY")
+		s.name = timerFrame:CreateFontString(nil, "OVERLAY")
+		s.nameBlock = NewTexture(lineFrame, "ARTWORK")
+		table.insert(s.all, s.nameBlock)
+		s.number = timerFrame:CreateFontString(nil, "OVERLAY")
+		s.pieces = {}
 	end
 	segs[id] = s
 	PaintSegment(id)
@@ -626,6 +663,19 @@ local function StripWidth(id, w)
 	return floor(w * timeLeft / info[id].duration + 0.5)
 end
 
+-- The shield's name inside its bar, 4 pixels from the bar's left edge. On the striped styles a black block,
+-- 3 pixels past the letters left and right, sits behind it so it stays readable.
+local function PlaceName(id, sx)
+	local s = segs[id]
+	local h = style.h
+	s.name:ClearAllPoints()
+	s.name:SetPoint("LEFT", bar, "TOPLEFT", sx + 4, -h / 2 + rowY)
+	s.name:Show()
+	if style.fill == "blocks" then
+		Put(s.nameBlock, sx + 1, -floor((h - NAME_SIZE - 4) / 2) - 1, floor(s.name:GetStringWidth() + 0.5) + 6, NAME_SIZE + 3)
+	end
+end
+
 -- Draws one slot of a slot style: sx = left edge of the slot, w = slot width, fill = width of the colored part.
 local function PlaceSlot(id, sx, w, fill)
 	local s = segs[id]
@@ -673,19 +723,21 @@ local function PlaceSlot(id, sx, w, fill)
 		Put(s.sIcon, sx - lead, 0, iw, iw)
 		Frame4(s.iedge, sx - lead, 0, iw, iw)
 	end
-	-- Timer strip above the slot, the seconds above the strip.
+	-- Timer strip above the slot, TIMER_ROOM shorter than the slot; the seconds in that room at the slot's end.
 	if showTimer then
 		local sy = 1 + STRIP_GAP + STRIP_H
-		Put(s.stripBox, sx - 1, sy + 1, w + 2, STRIP_H + 2)
-		Put(s.stripTrack, sx, sy, w, STRIP_H)
-		local tw = StripWidth(id, w)
+		local sw = w - TIMER_ROOM
+		Put(s.stripBox, sx - 1, sy + 1, sw + 2, STRIP_H + 2)
+		Put(s.stripTrack, sx, sy, sw, STRIP_H)
+		local tw = StripWidth(id, sw)
 		if tw > 0.01 then
 			Put(s.stripFill, sx, sy, tw, STRIP_H)
 		end
 		s.timer:ClearAllPoints()
-		s.timer:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", sx, sy + 3)
+		s.timer:SetPoint("RIGHT", bar, "TOPLEFT", sx + w, sy - STRIP_H / 2 + rowY)
 		s.timer:Show()
 	end
+	PlaceName(id, sx)
 end
 
 -- Draws one slot: sx = left edge of the slot, w = slot width, fill = width of the colored part.
@@ -789,99 +841,125 @@ local function PlaceSegment(id, sx, w, fill)
 	local pos = st.timer[1]
 	s.timer:ClearAllPoints()
 	if pos == "inside" then
-		s.timer:SetPoint("LEFT", bar, "TOPLEFT", sx + TIMER_OFFSET, -h / 2)
+		s.timer:SetPoint("LEFT", bar, "TOPLEFT", sx + TIMER_OFFSET, -h / 2 + rowY)
 	elseif pos == "right" then
-		s.timer:SetPoint("RIGHT", bar, "TOPLEFT", sx + w - 2, -h / 2)
+		s.timer:SetPoint("RIGHT", bar, "TOPLEFT", sx + w - 2, -h / 2 + rowY)
 	elseif pos == "above" then
-		s.timer:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", sx, 2)
+		s.timer:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", sx, 2 + rowY)
 	elseif pos == "below" then
-		s.timer:SetPoint("TOPLEFT", bar, "TOPLEFT", sx, -(h + 2))
+		s.timer:SetPoint("TOPLEFT", bar, "TOPLEFT", sx, -(h + 2) + rowY)
 	else
-		s.timer:SetPoint("BOTTOMRIGHT", bar, "TOPLEFT", sx + w, 2)
+		s.timer:SetPoint("BOTTOMRIGHT", bar, "TOPLEFT", sx + w, 2 + rowY)
 	end
 	if showTimer then
 		s.timer:Show()
 	end
+	PlaceName(id, sx)
 end
 
+-- The style's frame parts (the soft fade of Floating glow classic) around one shield bar:
+-- y = top of the bar, w = width of the bar with its icon. Each part stretches over the bar like it did over the old single bar.
+local function PlacePieces(id, y, w)
+	local s = segs[id]
+	local h = style.h
+	for i = 1, table.getn(style.pieces) do
+		local p = style.pieces[i]
+		local tex = s.pieces[i]
+		if not tex then
+			tex = PIECE_PARENT[p[1]][1]:CreateTexture(nil, PIECE_PARENT[p[1]][2])
+			s.pieces[i] = tex
+		end
+		if p[2] then
+			tex:SetTexture(PATH .. p[2])
+			tex:SetVertexColor(p[3], p[4], p[5])
+		else
+			tex:SetTexture(p[3], p[4], p[5])
+			tex:SetVertexColor(1, 1, 1)
+		end
+		tex:SetAlpha(p[6])
+		tex:ClearAllPoints()
+		tex:SetPoint("TOPLEFT", bar, "TOPLEFT", p[9], y + p[10])
+		tex:SetWidth(w - p[9] + p[13])
+		tex:SetHeight(h + p[10] - p[14])
+		tex:Show()
+	end
+end
+
+-- Draws every shield as its own bar, ROW_WIDTH long, the bars stacked top to bottom:
+-- shields, then wards, then consumables, each group in the order the shields were gained.
+-- Each bar has its own absorb left on its left.
 local function Update()
-	local total = 0
-	local totalLeft = 0
-	for i = 1, table.getn(order) do
-		if showItems or CLASS_SHIELD[info[order[i]].name] then
-			total = total + (active[order[i]] or 0)
-			totalLeft = totalLeft + (ShownLeft(order[i]) or 0)
-		end
-	end
-
 	local lead = LeadWidth()
-	local x = 0
-	for i = 1, table.getn(order) do
-		local id = order[i]
-		local s = segs[id]
-		local v = ShownLeft(id)
-		local w, fill
-		if not showItems and not CLASS_SHIELD[info[id].name] then
-			v = nil
-		elseif removing[id] then
-			w = shownW[id]
-			fill = shownFill[id]
-		elseif v and v > 0 then
-			w = active[id] / ABSORB_PER_PIXEL
-			if w > MAX_SLOT_WIDTH then
-				w = MAX_SLOT_WIDTH
-			end
-			fill = w * v / active[id]
-			-- Slot styles use whole pixels, so their 1 pixel outlines and gaps stay sharp.
-			if style.slot then
-				w = floor(w + 0.5)
-				fill = floor(w * v / active[id] + 0.5)
-				if fill > w then
-					fill = w
+	local rows = 0
+	local y = 0
+	for r = 1, 3 do
+		for i = 1, table.getn(order) do
+			local id = order[i]
+			if Category(id) == r then
+				local s = segs[id]
+				local v = ShownLeft(id)
+				local shown = showItems or CLASS_SHIELD[info[id].name]
+				local w, fill
+				if not shown then
+					v = nil
+				elseif removing[id] then
+					w = shownW[id]
+					fill = shownFill[id]
+				elseif v and v > 0 then
+					w = ROW_WIDTH
+					fill = w * v / active[id]
+					-- Slot styles use whole pixels, so their 1 pixel outlines stay sharp.
+					if style.slot then
+						fill = floor(fill + 0.5)
+						if fill > w then
+							fill = w
+						end
+					end
+				end
+				if w or (active[id] and shown) then
+					rows = rows + 1
+					if rows > 1 then
+						y = y - style.h - style.rowBelow - ROW_GAP - style.rowAbove
+					end
+					rowY = y
+					shownX[id] = lead
+					shownY[id] = y
+					if w then
+						shownW[id] = w
+						shownFill[id] = fill
+						PlaceSegment(id, lead, w, fill)
+						s.number:SetText(floor(v + 0.5))
+					else
+						-- Used up but not yet gone: an empty bar, no timer.
+						PlaceSegment(id, lead, ROW_WIDTH, 0)
+						for k = 1, 7 do
+							s.marks[k].tex:Hide()
+						end
+						s.timer:Hide()
+						s.stripBox:Hide()
+						s.stripTrack:Hide()
+						s.stripFill:Hide()
+						s.number:SetText(0)
+						shownW[id] = nil
+						shownFill[id] = nil
+					end
+					s.number:ClearAllPoints()
+					s.number:SetPoint("RIGHT", bar, "TOPLEFT", -3 - style.padL, y - style.h / 2)
+					s.number:Show()
+					PlacePieces(id, y, lead + ROW_WIDTH)
+					rowY = 0
+				else
+					HideSegment(s)
+					shownW[id] = nil
+					shownFill[id] = nil
 				end
 			end
-		end
-		if i > 1 and x > 0 then
-			x = x + style.gap
-		end
-		if w then
-			shownX[id] = x + lead
-			shownW[id] = w
-			shownFill[id] = fill
-			PlaceSegment(id, x + lead, w, fill)
-			x = x + lead + w
-		else
-			HideSegment(s)
-			if active[id] and (showItems or CLASS_SHIELD[info[id].name]) then
-				w = active[id] / ABSORB_PER_PIXEL
-				if w > MAX_SLOT_WIDTH then
-					w = MAX_SLOT_WIDTH
-				end
-				if style.slot then
-					w = floor(w + 0.5)
-				end
-				PlaceSegment(id, x + lead, w, 0)
-				for k = 1, 7 do
-					s.marks[k].tex:Hide()
-				end
-				s.timer:Hide()
-				s.stripBox:Hide()
-				s.stripTrack:Hide()
-				s.stripFill:Hide()
-				x = x + lead + w
-			end
-			shownW[id] = nil
-			shownFill[id] = nil
 		end
 	end
 
-	if total > 0 then
-		bar:SetWidth(x)
-		if showNumber then
-			text:SetText(floor(totalLeft + 0.5))
-		else
-			text:SetText("")
-		end
+	if rows > 0 then
+		bar:SetWidth(lead + ROW_WIDTH)
+		bar:SetHeight(rows * style.h + (rows - 1) * (style.rowBelow + ROW_GAP + style.rowAbove))
 		if combatOnly and not inCombat and locked and not ShieldsUpSettings:IsShown() then
 			bar:Hide()
 		else
@@ -889,7 +967,7 @@ local function Update()
 		end
 	else
 		bar:SetWidth(BAR_WIDTH)
-		text:SetText("")
+		bar:SetHeight(style.h)
 		if locked then
 			bar:Hide()
 		end
@@ -909,60 +987,6 @@ local function ApplyStyle()
 		bg:Show()
 	else
 		bg:Hide()
-	end
-	-- Frame parts.
-	for layer, list in pairs(pieces) do
-		for i = 1, table.getn(list) do
-			list[i]:Hide()
-		end
-	end
-	local used = { bg = 0, top = 0, edge = 0 }
-	for i = 1, table.getn(st.pieces) do
-		local p = st.pieces[i]
-		local layer = p[1]
-		used[layer] = used[layer] + 1
-		local tex = pieces[layer][used[layer]]
-		if not tex then
-			tex = PIECE_PARENT[layer][1]:CreateTexture(nil, PIECE_PARENT[layer][2])
-			pieces[layer][used[layer]] = tex
-		end
-		if p[2] then
-			tex:SetTexture(PATH .. p[2])
-			tex:SetVertexColor(p[3], p[4], p[5])
-			tex:SetAlpha(p[6])
-		else
-			tex:SetTexture(p[3], p[4], p[5])
-			tex:SetVertexColor(1, 1, 1)
-			tex:SetAlpha(p[6])
-		end
-		if p[17] then
-			tex:SetTexCoord(p[17][1], p[17][2], p[17][3], p[17][4])
-		else
-			tex:SetTexCoord(0, 1, 0, 1)
-		end
-		tex:ClearAllPoints()
-		tex:SetPoint(p[7], bar, p[8], p[9], p[10])
-		if p[11] then
-			tex:SetPoint(p[11], bar, p[12], p[13], p[14])
-		end
-		if p[15] then
-			tex:SetHeight(p[15])
-		end
-		if p[16] then
-			tex:SetWidth(p[16])
-		end
-		tex:Show()
-	end
-	-- Total number.
-	text:SetFont(FONT, st.number[2], FONT_FLAGS)
-	text:SetTextColor(st.number[3], st.number[4], st.number[5])
-	text:ClearAllPoints()
-	if st.number[1] == "left" then
-		text:SetPoint("RIGHT", bar, "LEFT", -3 - st.padL, 0)
-	elseif st.number[1] == "above" then
-		text:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, 3)
-	else
-		text:SetPoint("BOTTOM", bar, "TOP", 0, 3)
 	end
 	for id in pairs(segs) do
 		PaintSegment(id)
@@ -1078,10 +1102,12 @@ ticker:SetScript("OnUpdate", function()
 				local pos = shownX[id] + shownW[id] * timeLeft / duration
 				for k = 1, 7 do
 					s.marks[k].tex:ClearAllPoints()
-					s.marks[k].tex:SetPoint("CENTER", bar, "TOPLEFT", pos + s.marks[k].offset, markY)
+					s.marks[k].tex:SetPoint("CENTER", bar, "TOPLEFT", pos + s.marks[k].offset, markY + shownY[id])
 				end
 				if style.marker == "under" then
+					rowY = shownY[id]
 					PlaceUnder(id, shownX[id], shownW[id], timeLeft)
+					rowY = 0
 				elseif style.marker == "tier" then
 					local tw = shownW[id] * timeLeft / duration
 					if tw > 0.01 then
@@ -1091,7 +1117,7 @@ ticker:SetScript("OnUpdate", function()
 						s.tier:Hide()
 					end
 				elseif style.slot and showTimer then
-					local tw = floor(shownW[id] * timeLeft / duration + 0.5)
+					local tw = floor((shownW[id] - TIMER_ROOM) * timeLeft / duration + 0.5)
 					if tw > 0.01 then
 						s.stripFill:SetWidth(tw)
 						s.stripFill:Show()

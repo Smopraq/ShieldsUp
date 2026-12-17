@@ -1,12 +1,12 @@
 # ShieldsUp
 
-Every absorb shield on you, on one small bar. For WoW 1.12.1 on Kronos.
+Every absorb shield on you, each on its own bar. For WoW 1.12.1 on Kronos.
 
 ![Settings window with all 6 bar styles](docs/settings-window.png)
 
 ## Install
 
-**1. Download** [ShieldsUp-v22f.zip](https://github.com/Smopraq/ShieldsUp/releases).
+**1. Download** [ShieldsUp-v23.zip](https://github.com/Smopraq/ShieldsUp/releases).
 
 **2. Unzip** the zip into your WoW folder (the one with WoW.exe). Click **Replace** if asked.
 
