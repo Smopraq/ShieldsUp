@@ -393,7 +393,13 @@ local function PaintSegment(id)
 	s.nameBlock:SetTexture(0, 0, 0)
 	Strength(s.nameBlock, 1)
 	s.number:SetFont(FONT, st.number[2], FONT_FLAGS)
-	s.number:SetTextColor(st.number[3], st.number[4], st.number[5])
+	do
+		local nc = c
+		if st.vivid and VIVID[info[id].name] then
+			nc = VIVID[info[id].name]
+		end
+		s.number:SetTextColor(Light(nc))
+	end
 	Strength(s.number, 1)
 	-- Timer: the shield's light color for the time left, a dark track for the time gone.
 	do
