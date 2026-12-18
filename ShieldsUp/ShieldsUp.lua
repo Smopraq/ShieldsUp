@@ -108,22 +108,7 @@ local SLOT_GAP = 3   -- icon to slot and slot to next icon: 1 pixel outline, 1 p
 local STRIP_H = 3    -- timer strip height
 local STRIP_GAP = 4  -- pixels between the top of the slot outline and the timer strip
 local STYLES = {
-	{ -- Floating glow: diagonal gradient, soft shadow under the bar
-		name = "Floating glow", pic = "card_glow", slot = true, fill = "grad", empty = "solid", emptyAlpha = 0.45,
-		edge = { 30 / 255, 30 / 255, 30 / 255 }, halo = true, pieces = {}, padL = 2,
-		number = { "left", 20, 1, 1, 1 }, timer = { "strip", 10, 1, 1, 1 }, gap = SLOT_GAP, out = 1,
-	},
-	{ -- Neon: bright flat fill with a glow and a white line, outlined in the shield's color
-		name = "Neon", pic = "card_neon", slot = true, fill = "neon", empty = "solid", emptyAlpha = 0.35,
-		edge = "light", vivid = true, pieces = {}, padL = 2,
-		number = { "left", 20, 1, 1, 1 }, timer = { "strip", 10, "light" }, gap = SLOT_GAP, out = 2,
-	},
-	{ -- Armor blocks: light blocks over the dark color
-		name = "Armor blocks", pic = "card_armor", slot = true, fill = "blocks", empty = "blocks", emptyAlpha = 0.7,
-		edge = { 60 / 255, 60 / 255, 60 / 255 }, pieces = {}, padL = 2,
-		number = { "left", 20, 1, 1, 1 }, timer = { "strip", 10, 1, 1, 1 }, gap = SLOT_GAP, out = 1,
-	},
-	-- The v19 styles, kept next to the new ones (L, 2026-12-15).
+	-- Only the classic styles are kept (L, 2026-12-18).
 	{ -- Floating glow: soft fade, numbers on top
 		name = "Floating glow classic", pic = "style9", h = 6, fill = "grad", empty = "solid", emptyAlpha = 0.3,
 		pieces = { { "bg", "fade", 1, 1, 1, 1, "TOPLEFT", "TOPLEFT", -30, 14, "BOTTOMRIGHT", "BOTTOMRIGHT", 30, -10 } }, padL = 2,
@@ -325,7 +310,7 @@ local shownY = {}    -- spell id -> top of its bar
 -- colX: upright bars: left edge of the bar being drawn. barLen: upright bars: length of a bar with its icon.
 -- numSize: upright bars: size of the absorb numbers.
 -- upright: Vertical() for the bars being drawn. font, flags: the font of the numbers.
-local SD = { dir = "down", colX = 0, barLen = 0, numSize = 14, upright = false, font = FONT, flags = FONT_FLAGS }
+local SD = { dir = "down", colX = 0, barLen = 0, numSize = 12, upright = false, font = FONT, flags = FONT_FLAGS }
 local upright = {}   -- textures never turned (icons)
 local turned = {}    -- textures drawn turned a quarter
 local function Vertical()
@@ -1025,6 +1010,9 @@ local function Update()
 	if showTimer and TIMER_MODE == "rim" then
 		step = style.h + 2 * RowOut() + RowClear()
 	end
+	if (SD.dir == "right" or SD.dir == "left") and step < 27 then
+		step = 27
+	end
 	-- All the room the bars take: "up" and "left" put the first bar at the far end.
 	local total = 0
 	for i = 1, table.getn(order) do
@@ -1109,11 +1097,7 @@ local function Update()
 					if SD.upright then
 						-- Every other number above the bars, so numbers of bars next to each other never touch.
 						s.number:SetFont(SD.font, SD.numSize, SD.flags)
-						if math.mod(rows, 2) == 1 then
-							s.number:SetPoint("TOP", bar, "TOPLEFT", SD.colX + style.h / 2, -SD.barLen - 3)
-						else
-							s.number:SetPoint("BOTTOM", bar, "TOPLEFT", SD.colX + style.h / 2, 3)
-						end
+						s.number:SetPoint("TOP", bar, "TOPLEFT", SD.colX + style.h / 2, -SD.barLen - 3)
 					else
 						s.number:SetFont(SD.font, style.number[2], SD.flags)
 						s.number:SetPoint("RIGHT", bar, "TOPLEFT", -3 - style.padL, y - style.h / 2)
@@ -1649,7 +1633,7 @@ end
 
 local win = CreateFrame("Frame", "ShieldsUpSettings", UIParent)
 win:SetWidth(785)
-win:SetHeight(398)
+win:SetHeight(414)
 -- Near the top of the screen, so the bar (by default below the center) stays visible as a live preview.
 win:SetPoint("TOP", UIParent, "TOP", 0, -60)
 win:SetFrameStrata("DIALOG")
@@ -1799,22 +1783,16 @@ local function Button(x, y, w, text, onClick)
 	return b
 end
 
--- Style cards: only a picture of the style, all cards the same size. Click = use that style now.
+-- Style cards (one column): only a picture of the style, all cards the same size. Click = use that style now.
 -- The chosen card has a blue frame.
 for i = 1, table.getn(STYLES) do
 	local c = CreateFrame("Button", nil, win)
 	c:SetWidth(380)
-	c:SetHeight(56)
-	c:SetPoint("TOPLEFT", win, "TOPLEFT", 12 + math.mod(i - 1, 2) * 381, -48 - floor((i - 1) / 2) * 57)
-	if i > 2 then
-		local d = Solid(win, "ARTWORK", LINE[1], LINE[2], LINE[3])
-		d:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 1)
-		d:SetWidth(380)
-		d:SetHeight(1)
-	end
+	c:SetHeight(68)
+	c:SetPoint("TOPLEFT", win, "TOPLEFT", 12, -66 - (i - 1) * 69)
 	local pic = c:CreateTexture(nil, "BACKGROUND")
 	pic:SetTexture(PATH .. "pick" .. i)
-	pic:SetTexCoord(0, 760 / 1024, 0, 112 / 128)
+	pic:SetTexCoord(0, 760 / 1024, 0, 136 / 256)
 	pic:SetAllPoints(c)
 	c.border = Outline(c, "OVERLAY", ACCENT, 2)
 	c.index = i
@@ -1836,11 +1814,6 @@ for i = 1, table.getn(STYLES) do
 	table.insert(switches, c)
 end
 
--- Line between the two card columns.
-local cdiv = Solid(win, "ARTWORK", LINE[1], LINE[2], LINE[3])
-cdiv:SetPoint("TOPLEFT", win, "TOPLEFT", 392, -48)
-cdiv:SetWidth(1)
-cdiv:SetHeight(170)
 
 local function Rule(y)
 	local l = Solid(win, "ARTWORK", LINE[1], LINE[2], LINE[3])
@@ -1849,8 +1822,8 @@ local function Rule(y)
 	l:SetHeight(1)
 end
 
-Rule(-228)
-Slider(12, -238, "Bar scale", 50, 200, "%",
+Rule(-286)
+Slider(12, -298, "Bar scale", 50, 200, "%",
 	function() return scalePct end,
 	function(v)
 		-- The bar keeps its place on the screen: its pinned corner is moved for the new scale.
@@ -1874,7 +1847,7 @@ Slider(12, -238, "Bar scale", 50, 200, "%",
 		ShieldsUpDB[3] = x
 		ShieldsUpDB[4] = y
 	end)
-Slider(12, -278, "Bar height", 4, 30, " px",
+Slider(12, -338, "Bar height", 4, 30, " px",
 	function() return heightPx end,
 	function(v)
 		heightPx = v
@@ -1882,20 +1855,20 @@ Slider(12, -278, "Bar height", 4, 30, " px",
 		ApplyStyle()
 	end)
 
-Switch(409, -238, "Shield timers",
+Switch(409, -298, "Shield timers",
 	function() return showTimer end,
 	function(v)
 		showTimer = v
 		Update()
 	end)
-Switch(409, -262, "Show items and consumables",
+Switch(409, -322, "Show items and consumables",
 	function() return showItems end,
 	function(v)
 		showItems = v
 		Update()
 	end)
 
-Switch(409, -286, "Lock position",
+Switch(409, -346, "Lock position",
 	function() return locked end,
 	function(v)
 		locked = v
@@ -1905,13 +1878,13 @@ Switch(409, -286, "Lock position",
 		end
 		Update()
 	end)
-Switch(409, -310, "Hide out of combat",
+Switch(409, -370, "Hide out of combat",
 	function() return combatOnly end,
 	function(v)
 		combatOnly = v
 		Update()
 	end)
-Button(12, -318, 364, "Reset bar position", function()
+Button(12, -378, 364, "Reset bar position", function()
 	bar:ClearAllPoints()
 	bar:SetPoint("CENTER", UIParent, "CENTER", 0, -150)
 	ShieldsUpDB = ShieldsUpDB or {}
@@ -1921,36 +1894,49 @@ Button(12, -318, 364, "Reset bar position", function()
 	ShieldsUpDB[4] = nil
 end)
 
--- Stack direction: 4 buttons, the chosen one blue.
-Rule(-354)
-local dirLabel = Label(win, 12, TXT)
-dirLabel:SetPoint("TOPLEFT", win, "TOPLEFT", 12, -369)
-dirLabel:SetText("Stack bars")
-local DIRS = { { "down", "Down" }, { "up", "Up" }, { "right", "Right" }, { "left", "Left" } }
-local dirButtons = {}
-local function RefreshDirs()
-	for i = 1, 4 do
-		if DIRS[i][1] == SD.dir then
-			dirButtons[i].bg:SetTexture(ACCENT[1] * 0.55, ACCENT[2] * 0.55, ACCENT[3] * 0.55)
-		else
-			dirButtons[i].bg:SetTexture(0.15, 0.17, 0.23)
-		end
-	end
-end
-for i = 1, 4 do
-	local d = DIRS[i][1]
-	local b = Button(98 + (i - 1) * 169, -362, 163, DIRS[i][2], function()
-		SD.dir = d
+-- Section titles
+local skinTitle = Label(win, 12, DIM)
+skinTitle:SetPoint("TOPLEFT", win, "TOPLEFT", 12, -46)
+skinTitle:SetText("Skin")
+local dirTitle = Label(win, 12, DIM)
+dirTitle:SetPoint("TOPLEFT", win, "TOPLEFT", 404, -46)
+dirTitle:SetText("Orientation")
+-- Orientation: 2 picture cards (Horizontal = bars stack down, Vertical = upright bars, new ones to the left),
+-- the chosen one has a blue frame.
+local DIRS = { "down", "left" }
+local DIRNAMES = { "Horizontal", "Vertical" }
+for i = 1, table.getn(DIRS) do
+	local c = CreateFrame("Button", nil, win)
+	c:SetWidth(183)
+	c:SetHeight(207)
+	c:SetPoint("TOPLEFT", win, "TOPLEFT", 404 + (i - 1) * 186, -66)
+	local pic = c:CreateTexture(nil, "BACKGROUND")
+	pic:SetTexture(PATH .. "dir" .. i)
+	pic:SetTexCoord(0, 366 / 512, 0, 414 / 512)
+	pic:SetAllPoints(c)
+	local t = Label(c, 11, TXT)
+	t:SetPoint("BOTTOM", c, "BOTTOM", 0, 5)
+	t:SetText(DIRNAMES[i])
+	c.border = Outline(c, "OVERLAY", ACCENT, 2)
+	c.dir = DIRS[i]
+	c:SetScript("OnClick", function()
+		SD.dir = this.dir
 		Pin()
 		Save()
-		RefreshDirs()
+		RefreshAll()
 		ApplyStyle()
 	end)
-	b.bg = b.bg2
-	dirButtons[i] = b
-	b:SetScript("OnLeave", function() RefreshDirs() end)
+	c.Refresh = function()
+		for k = 1, 4 do
+			if SD.dir == c.dir then
+				c.border[k]:Show()
+			else
+				c.border[k]:Hide()
+			end
+		end
+	end
+	table.insert(switches, c)
 end
-table.insert(switches, { Refresh = RefreshDirs })
 
 -- While the window is open the bar shows example shields when no shield is up.
 win:SetScript("OnShow", function()
@@ -2075,6 +2061,12 @@ bar:SetScript("OnEvent", function()
 			end
 			if ShieldsUpDB[18] then
 				SD.dir = ShieldsUpDB[18]
+				-- Only down (horizontal) and left (vertical) can be picked since v26.
+				if SD.dir == "up" then
+					SD.dir = "down"
+				elseif SD.dir == "right" then
+					SD.dir = "left"
+				end
 			end
 			if ShieldsUpDB[6] ~= nil then
 				locked = ShieldsUpDB[6]
