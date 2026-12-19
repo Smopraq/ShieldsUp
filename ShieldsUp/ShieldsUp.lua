@@ -1905,14 +1905,17 @@ dirTitle:SetText("Orientation")
 -- the chosen one has a blue frame.
 local DIRS = { "down", "left" }
 local DIRNAMES = { "Horizontal", "Vertical" }
+-- Horizontal gets the wider card (L, 2026-12-19).
+local DIRW = { 256, 110 }
+local DIRX = { 404, 663 }
 for i = 1, table.getn(DIRS) do
 	local c = CreateFrame("Button", nil, win)
-	c:SetWidth(183)
+	c:SetWidth(DIRW[i])
 	c:SetHeight(207)
-	c:SetPoint("TOPLEFT", win, "TOPLEFT", 404 + (i - 1) * 186, -66)
+	c:SetPoint("TOPLEFT", win, "TOPLEFT", DIRX[i], -66)
 	local pic = c:CreateTexture(nil, "BACKGROUND")
 	pic:SetTexture(PATH .. "dir" .. i)
-	pic:SetTexCoord(0, 366 / 512, 0, 414 / 512)
+	pic:SetTexCoord(0, DIRW[i] * 2 / 1024, 0, 414 / 512)
 	pic:SetAllPoints(c)
 	local t = Label(c, 11, TXT)
 	t:SetPoint("BOTTOM", c, "BOTTOM", 0, 5)
