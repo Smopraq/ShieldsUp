@@ -2,7 +2,7 @@
 
 Every absorb shield on you, each on its own bar. For WoW 1.12.1 on Kronos.
 
-![Settings window with all 6 bar styles](docs/settings-window.png)
+![Settings window with the 3 skins and both orientations](docs/settings-window.png)
 
 ## Install
 
@@ -30,7 +30,9 @@ You'll know it worked when the ShieldsUp button is on your minimap.
 
 **Open** with `/su` or the minimap button.
 
-**Style:** click one of the 6 bars.
+**Skin:** click one of the 3 bars.
+
+**Orientation:** Horizontal or Vertical.
 
 **Size:** Bar scale and Bar height sliders.
 
